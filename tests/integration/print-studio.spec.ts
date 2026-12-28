@@ -31,6 +31,20 @@ async function exportPdf(page: Page, mode: string) {
   return doc;
 }
 
+test('book settings open one section at a time and preserve edits', async ({ page }) => {
+  const openSections = page.locator('aside details[open] summary');
+  const margins = page.locator('summary').filter({ hasText: 'Margins' });
+  const units = page.getByRole('combobox', { name: 'Units' });
+  await expect(openSections).toHaveText(['Document']);
+  await units.selectOption('in');
+  await margins.click();
+  await expect(openSections).toHaveText(['Margins']);
+  await margins.press('Enter');
+  await expect(openSections).toHaveCount(0);
+  await page.getByText('Document', { exact: true }).click();
+  await expect(units).toHaveValue('in');
+});
+
 test('first six generated pages are stable through zoom, full pagination and range export', async ({
   page,
 }, info) => {
@@ -82,9 +96,11 @@ test('small fixed layout rejects overflow and original layout can fit larger pap
   await page.getByLabel('Require the chosen row count').check();
   await expect(page.locator('div[role="alert"]')).toContainText('height');
   await expect(page.getByTitle('Export PDF')).toBeDisabled();
+  await page.getByText('Document', { exact: true }).click();
   await page.getByLabel('Book format').selectOption('Custom');
   await page.getByLabel('Width', { exact: true }).fill('310');
   await page.getByLabel('Height', { exact: true }).fill('430');
+  await page.getByText('Layout', { exact: true }).first().click();
   await page.getByLabel('Layout mode').selectOption('Original Mushaf');
   await expect(page.getByRole('status')).toHaveText('Preview checked');
   await page.getByText('Calculate exact page count').first().click();
@@ -136,6 +152,7 @@ test('opt-in complete book export keeps all original pairs and verse markers', a
 test('preset edits, optimizer and a reflowed ayah preserve the original text', async ({ page }) => {
   const settings = page.getByLabel('Current preset');
   await settings.selectOption('A4 — Balanced');
+  await page.getByText('Arabic typography', { exact: true }).click();
   await expect(page.getByRole('spinbutton', { name: 'Arabic size', exact: true })).toHaveValue(
     '18',
   );
@@ -149,6 +166,7 @@ test('preset edits, optimizer and a reflowed ayah preserve the original text', a
   await page.getByTitle('Save preset').click();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(settings).toHaveValue('Print proof');
+  await page.getByText('Arabic typography', { exact: true }).click();
   await expect(page.getByRole('spinbutton', { name: 'Arabic size', exact: true })).toHaveValue(
     '20',
   );
@@ -223,6 +241,7 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
   const passage = await exportPdf(page, 'Ayah range');
   expect(passage.getPageCount()).toBe(1);
   fs.writeFileSync(info.outputPath('Traditional-2-17-24.pdf'), await passage.save());
+  await page.getByText('Traditional style', { exact: true }).click();
   await page.getByLabel('Word colors').selectOption('Black only');
   await page.getByLabel('Separators').selectOption('None');
   await page.getByLabel('Page frame').selectOption('None');

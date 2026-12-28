@@ -168,7 +168,7 @@ export default function SettingsPanel({ store }: { store: Store }) {
     );
   };
   const group = (Icon: LucideIcon, title: string, children: React.ReactNode, open = false) => (
-    <details open={open}>
+    <details name="book-settings" open={open}>
       <summary>
         <Icon size={16} />
         {title}
@@ -253,7 +253,6 @@ export default function SettingsPanel({ store }: { store: Store }) {
             {field('autoRows', 'Optimize rows automatically')}
             {!s.autoRows && field('rows', 'Max rows per page')}
           </>,
-          true,
         )}
       {group(
         Scan,
@@ -278,7 +277,6 @@ export default function SettingsPanel({ store }: { store: Store }) {
           {field('leading', 'Line height')}
           {field('align', 'Vertical align')}
         </>,
-        true,
       )}
       {group(
         Languages,
@@ -291,7 +289,6 @@ export default function SettingsPanel({ store }: { store: Store }) {
           {!classic && field('color', 'Text color')}
           {field('wrap', 'Preferred width')}
         </>,
-        true,
       )}
       {group(
         MoveVertical,
