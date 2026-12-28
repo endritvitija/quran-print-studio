@@ -1,0 +1,72 @@
+{
+  "name": "quran-print-studio",
+  "version": "1.0.0",
+  "license": "MIT",
+  "engines": {
+    "node": "18.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint src tests --ext .ts,.tsx",
+    "lint:fix": "yarn lint --fix",
+    "ai:sync": "node scripts/ai/sync-links.mjs",
+    "ai:check": "node scripts/ai/check-links.mjs",
+    "test": "vitest run",
+    "test:integration": "playwright test",
+    "test:watch": "vitest watch",
+    "postinstall": "husky",
+    "lint:scss": "stylelint \"src/**/*.scss\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lucide-react": "0.468.0",
+    "next": "^14.2.6",
+    "pdf-lib": "1.17.1",
+    "playwright-core": "1.46.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.46.1",
+    "@types/node": "^22.5.0",
+    "@types/react": "^18.3.4",
+    "@types/react-dom": "^18.3.0",
+    "@typescript-eslint/eslint-plugin": "^6.14.0",
+    "@typescript-eslint/parser": "^6.14.0",
+    "eslint": "^8.24.0",
+    "eslint-config-airbnb": "^19.0.4",
+    "eslint-config-next": "^14.2.6",
+    "eslint-config-prettier": "^8.5.0",
+    "eslint-plugin-i18next": "^6.0.0-4",
+    "eslint-plugin-import": "^2.26.0",
+    "eslint-plugin-jsdoc": "^46.9.0",
+    "eslint-plugin-jsx-a11y": "^6.6.1",
+    "eslint-plugin-prettier": "^4.2.1",
+    "eslint-plugin-react": "^7.31.8",
+    "eslint-plugin-react-func": "^0.1.18",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "eslint-plugin-sonarjs": "^0.15.0",
+    "eslint-plugin-unicorn": "^43.0.2",
+    "husky": "^9.1.5",
+    "lint-staged": "^15.2.9",
+    "postcss": "8.4.41",
+    "postcss-scss": "^4.0.5",
+    "prettier": "^2.7.1",
+    "sass": "^1.77.8",
+    "stylelint": "14.12.1",
+    "stylelint-prettier": "^2.0.0",
+    "stylelint-scss": "^4.3.0",
+    "stylelint-use-logical": "^2.0.0",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.2",
+    "vitest": "^2.0.5"
+  },
+  "lint-staged": {
+    "*.{tsx,ts}": "eslint --fix",
+    "*.scss": "stylelint --fix",
+    "*": "prettier --write --ignore-unknown"
+  },
+  "private": true
+}
