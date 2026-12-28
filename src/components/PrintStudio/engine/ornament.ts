@@ -1,5 +1,5 @@
-import floralFrame from './floral';
-import { Settings } from './settings';
+import quranFrame from './quranBorder';
+import { quranBorder, Settings } from './settings';
 
 const gold = '#97733B';
 const olive = '#63663C';
@@ -27,7 +27,7 @@ export function frame(
   height: number,
   page: number,
 ) {
-  if (s.frame === 'Floral border') return floralFrame(s, x, y, width, height, page);
+  if (s.frame === quranBorder) return quranFrame(s, x, y, width, height, page);
   const rect = (d: number, color: string, weight: number) =>
     `<rect x="${-d}" y="${-d}" width="${width + d * 2}" height="${
       height + d * 2

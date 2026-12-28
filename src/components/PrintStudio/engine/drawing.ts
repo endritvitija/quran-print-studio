@@ -1,11 +1,12 @@
 /* eslint-disable react-func/max-lines-per-function */
+import { printedPage, surahName, xhuzName } from './labels';
 import { verseSize } from './metrics';
 import { first, heading, hasBismillah, intro, opening, Page, prayer } from './paginate';
 import { compact, separator, geometry, pt, Settings } from './settings';
-import { juz, title } from './source';
+import { juz } from './source';
 import { v2, openingGlyphs } from './v2';
 
-type TextKind = 'ar' | 'sq' | 'label' | 'number' | 'title' | 'verse';
+type TextKind = 'ar' | 'sq' | 'label' | 'number' | 'title' | 'verse' | 'borderLabel';
 export type Mark = [
   TextKind | 'ring' | 'box' | 'rule' | 'frame' | 'divider',
   number,
@@ -30,21 +31,19 @@ export function draw(page: Page, s: Settings): Mark[] {
     if (s.frame !== 'None') {
       marks.push(['frame', x, y - pt(s.head), width, String(h - 2 * bleed - pt(s.top + s.bottom))]);
     }
+    const top = y - pt(s.head);
+    page.header?.border.forEach((r) =>
+      marks.push(['borderLabel', x + r.x, top + r.y, r.size, r.text]),
+    );
     page.header?.runs.forEach((r) =>
-      marks.push([
-        r.arabic ? 'title' : 'label',
-        x + r.x,
-        y - pt(s.head) + r.y,
-        r.arabic ? 11 : 8.5,
-        r.text,
-      ]),
+      marks.push([r.arabic ? 'title' : 'label', x + r.x, top + r.y, r.arabic ? 11 : 8.5, r.text]),
     );
     if (page.header?.runs.length) marks.push(['rule', x, y + page.header.extra - 2.5, width, '']);
   } else if (s.border) {
     const b = bleed + pt(2.2);
     marks.push(['box', b, b, w - b * 2, String(h - b * 2)]);
   }
-  const caption = [s.running ? title(start.c) : '', s.juz ? `Xhuz’i ${juz(start)}` : '']
+  const caption = [s.running ? surahName(s, start.c) : '', s.juz ? xhuzName(s, juz(start)) : '']
     .filter(Boolean)
     .join('   /   ');
   if (!classic && caption) {
@@ -57,7 +56,7 @@ export function draw(page: Page, s: Settings): Mark[] {
       s.number === 'Center' ? center : pos,
       h - bleed - pt(s.bottom + s.foot / 2) + 3,
       9,
-      String(page.n),
+      printedPage(s, page.n),
     ]);
   }
   page.rows.forEach((row, k) => {
@@ -78,7 +77,13 @@ export function draw(page: Page, s: Settings): Mark[] {
         ['rule', x, cy, width * 0.17, ''],
         ['rule', x + width * 0.83, cy, width * 0.17, ''],
       );
-      marks.push(['label', center, cy + size * 0.34, size, `${word.c}  ·  ${title(word.c)}`]);
+      marks.push([
+        'label',
+        center,
+        cy + size * 0.34,
+        size,
+        `${word.c}  ·  ${surahName(s, word.c)}`,
+      ]);
       cursor += heading(s);
     }
     if (s.bismillah && hasBismillah(word)) {

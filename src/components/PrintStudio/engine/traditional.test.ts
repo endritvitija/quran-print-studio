@@ -94,16 +94,55 @@ it('uses source parity even for a partial selection and keeps translations intac
   expect(ink({ ...s, palette: 'Custom', secondaryInk: '#123456' }, 1)).toBe('#123456');
 });
 
-it('keeps the floral artwork local to each page and respects frame options', async () => {
+it('scopes references in the Quran border per page and removes its sample text', async () => {
   const [page] = await layout(words.slice(0, 65));
   const render = (n: number, frame = s.frame) => {
     const settings = { ...s, frame };
-    return svg(draw({ ...page, n }, settings), settings, n);
+    const marks = draw({ ...page, n }, settings).filter(([kind]) => kind === 'frame');
+    return svg(marks, settings, n);
   };
-  const floral = render(2);
-  expect(floral).toContain('id="floral-2-petals"');
-  expect(floral.match(/href="#floral-2-corner"/g)).toHaveLength(4);
-  expect(floral).not.toContain('floral-1-');
-  expect(render(1, 'Minimal double line')).not.toContain('floral-');
+  const frame = render(2);
+  expect(frame).toContain('id="quran-2-bronze"');
+  expect(frame).toContain('fill="url(#quran-2-bronze)"');
+  expect(frame.match(/href="#quran-2-corner"/g)).toHaveLength(4);
+  expect(frame).not.toContain('<text');
+  expect(frame).not.toContain('quran-1-');
+  expect(render(1, 'Minimal double line')).not.toContain('quran-');
   expect(render(1, 'None')).not.toContain('<defs>');
+});
+
+it('prints escaped names across pages with consecutive numbers and no duplicated footer', async () => {
+  const settings = {
+    ...s,
+    firstPage: 37,
+    surahNames: { 2: 'A & <B>' },
+    xhuzNames: { 1: 'Pjesa I' },
+  };
+  const input = words.filter((word) => word.c === 2).slice(0, 500);
+  const pages = await layout(input, settings, 2);
+  expect(pages).toHaveLength(2);
+  pages.forEach((page, i) => {
+    const marks = draw(page, settings);
+    const labels = marks.filter(([kind]) => kind === 'borderLabel');
+    expect(labels.map((m) => m[4])).toEqual(['Pjesa I', 'A & <B>', String(37 + i)]);
+    const { x, y, width, height } = geometry(settings, page.n);
+    expect(labels[0][1]).toBeLessThan(x + width / 2);
+    expect(labels[1][1]).toBeGreaterThan(x + width / 2);
+    expect(labels[0][2]).toBeLessThan(y - pt(settings.head));
+    expect(labels[2][2]).toBeGreaterThan(y + height);
+    expect(svg(labels, settings)).toContain('A &amp; &lt;B&gt;');
+    expect(marks.some(([kind, , , , text]) => kind === 'label' && text === String(37 + i))).toBe(
+      false,
+    );
+  });
+  expect(draw(pages[0], settings).some((m) => m[4] === '2  ·  A & <B>')).toBe(true);
+  const hidden = { ...settings, running: false, juz: false, headerPage: false };
+  const [page] = await layout(input, hidden, 1);
+  expect(draw(page, hidden).some(([kind]) => kind === 'borderLabel')).toBe(false);
+});
+
+it('rejects invalid name overrides and fractional starting numbers', () => {
+  expect(() => checkSettings({ ...s, surahNames: { 115: 'Invalid' } })).toThrow(/names/);
+  expect(() => checkSettings({ ...s, xhuzNames: { 1: 'X'.repeat(41) } })).toThrow(/names/);
+  expect(() => checkSettings({ ...s, firstPage: 2.5 })).toThrow(/whole number/);
 });

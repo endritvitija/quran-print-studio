@@ -15,9 +15,9 @@ yarn dev
 
 Open [Print Studio](http://localhost:3000/). The original
 [/print-studio](http://localhost:3000/print-studio) address also works. Choose **B5 — Traditional
-Word-by-Word** for the floral border, or use the Smart, Fixed lines and Original Mushaf layouts. The
-preview starts with six pages. Choose **Generated pages** in the export dialog to print a short
-proof.
+Word-by-Word** for the Quran border. Open **Book labels** to rename a surah or xhuz and set the
+starting page number. Smart, Fixed lines and Original Mushaf layouts are also available. The preview
+starts with six pages. Choose **Generated pages** in the export dialog to print a short proof.
 
 - [Layout controls, font provenance and verification](docs/print-studio.md)
 - [Traditional B5 proof](exports/print-studio/Traditional-six.pdf)

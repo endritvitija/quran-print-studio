@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react';
 
-import { checkSettings, traditionalFields, defaults, presets, Settings } from './engine/settings';
+import {
+  checkSettings,
+  compact,
+  labelDefaults,
+  traditionalFields,
+  defaults,
+  presets,
+  Settings,
+} from './engine/settings';
 
 export function download(file: Blob, name: string) {
   const url = URL.createObjectURL(file);
@@ -13,8 +21,14 @@ export function download(file: Blob, name: string) {
 const storageKey = 'quran-print-v1';
 const initial = Object.keys(presets)[0];
 function upgrade(value: Settings) {
-  const settings = { ...traditionalFields, ...value };
-  if (settings.frame === 'Traditional geometric') settings.frame = traditionalFields.frame;
+  const settings = { ...labelDefaults, ...traditionalFields, ...value };
+  if (['Traditional geometric', 'Floral border'].includes(settings.frame)) {
+    settings.frame = traditionalFields.frame;
+    if (compact(settings) && settings.number === 'Center') {
+      settings.headerPage = true;
+      settings.number = 'Off';
+    }
+  }
   checkSettings(settings);
   return settings;
 }

@@ -45,7 +45,7 @@ export default function Studio() {
   const store = usePresets();
   const { s, name, select, list, save, undo, redo, canUndo, canRedo, edit } = store;
   const [scope, setScope] = useState(initial);
-  const [current, go] = useState(0);
+  const [pageIndex, go] = useState(0);
   const [zoom, setZoom] = useState(100);
   const [modal, dialog] = useState('');
   const [hide, collapse] = useState(() => window.innerWidth < 840);
@@ -60,11 +60,12 @@ export default function Studio() {
   );
   const report = book?.report;
   const summary = useMemo(() => (book ? stats(book.pages, book.settings) : null), [book]);
-  const number = pages[current]?.n || pages[0]?.n || 1;
+  const current = Math.max(0, Math.min(pageIndex, pages.length - 1));
+  const number = pages[current]?.n || 1;
   const pop = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     go(0);
-  }, [scope, book]);
+  }, [scope, full]);
   useEffect(() => {
     if (modal || comparison || job.layouts) pop.current?.showModal();
     else pop.current?.close();

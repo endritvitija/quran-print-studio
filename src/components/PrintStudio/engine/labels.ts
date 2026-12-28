@@ -1,0 +1,22 @@
+import type { Row } from './compose';
+import type { Settings } from './settings';
+import { title, juz } from './source';
+
+export const surahName = (s: Settings, chapter: number): string =>
+  s.surahNames[chapter]?.trim() || title(chapter);
+
+export const xhuzName = (s: Settings, from: number, to = from): string => {
+  const first = s.xhuzNames[from]?.trim();
+  if (from === to) return first || `Xhuz ${from}`;
+  const last = s.xhuzNames[to]?.trim();
+  if (!first && !last) return `Xhuz ${from}–${to}`;
+  return `${first || `Xhuz ${from}`} – ${last || `Xhuz ${to}`}`;
+};
+
+export const printedPage = (s: Settings, page: number): string => String(s.firstPage + page - 1);
+
+export function sectionName(s: Settings, rows: Row[]): string {
+  const first = rows[0].cells[0].word;
+  const last = rows[rows.length - 1].cells;
+  return xhuzName(s, juz(first), juz(last[last.length - 1].word));
+}

@@ -235,7 +235,8 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
   expect(pdf.getPageCount()).toBe(6);
   fs.writeFileSync(info.outputPath('Traditional-six.pdf'), await pdf.save());
   await page.getByText('El-Bekare · 2:17–24', { exact: true }).click();
-  await expect(sheet.getByText(/El-Bekare.*17–24/)).toBeVisible();
+  await expect(sheet.getByText('El-Bekare', { exact: true })).toBeVisible();
+  await expect(sheet.getByText(/17–24/)).toBeVisible();
   await expect(page.getByRole('status')).toHaveText('Layout checked');
   await sheet.screenshot({ path: info.outputPath('reference.png') });
   const passage = await exportPdf(page, 'Ayah range');
@@ -247,4 +248,39 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
   await page.getByLabel('Page frame').selectOption('None');
   await expect(sheet.locator('path[stroke-dasharray]')).toHaveCount(0);
   await expect(sheet.locator('text[aria-label][fill="#80602D"]')).toHaveCount(8);
+});
+
+test('Quran border names and starting number persist and reach the PDF renderer', async ({
+  page,
+}) => {
+  const sheet = page.locator('article');
+  const labels = sheet.locator('text[fill="#51351f"]');
+  await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
+  await expect(labels).toHaveText(['Xhuz 1', 'El-Fatiha', '1']);
+  await page.getByText('Book labels', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Surah', exact: true }).selectOption('2');
+  await page.getByRole('textbox', { name: 'Surah name' }).fill('Bekare');
+  await page.getByRole('textbox', { name: 'Xhuz name' }).fill('Pjesa I');
+  await page.getByRole('spinbutton', { name: 'Starting page number' }).fill('101');
+  await expect(labels).toHaveText(['Pjesa I', 'El-Fatiha', '101']);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(labels).toHaveText(['Pjesa I', 'El-Fatiha', '101']);
+  await page.getByTitle('Next page').click();
+  await expect(labels).toHaveText(['Pjesa I', 'Bekare', '102']);
+  await page.getByText('Book labels', { exact: true }).click();
+  await page.getByRole('spinbutton', { name: 'Starting page number' }).fill('200');
+  await expect(labels).toHaveText(['Pjesa I', 'Bekare', '201']);
+  await page.getByText('El-Bekare · 2:17–24', { exact: true }).click();
+  await expect(labels).toHaveText(['Pjesa I', 'Bekare', '200']);
+  const render = page.waitForRequest('**/api/print-studio/pdf');
+  const pdf = await exportPdf(page, 'Ayah range');
+  const [marks]: Mark[][] = (await render).postDataJSON().pages;
+  expect(marks.filter(([kind]) => kind === 'borderLabel').map((m) => m[4])).toEqual([
+    'Pjesa I',
+    'Bekare',
+    '200',
+  ]);
+  expect(pdf.getPageCount()).toBe(1);
+  await page.getByRole('textbox', { name: 'Xhuz name' }).clear();
+  await expect(labels).toHaveText(['Xhuz 1', 'Bekare', '200']);
 });

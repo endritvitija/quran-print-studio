@@ -48,11 +48,18 @@ sizes, select **Layout → Traditional Compact Mushaf** instead.
 
 **Traditional style** controls the word palette, verse markers, vector frame, separators and row
 limit. **Spacing** sets the gap between rows around each rule. The rule thickness is reserved
-separately. The default **Floral border** repeats the motifs in
-[Floral-Border.svg](../exports/print-studio/Floral-Border.svg) inside the existing margins. Allow at
-least 6 mm per side. Previously saved geometric frames use the floral design. **Book elements**
-controls the running header. When multiple surah names require another line, the engine reserves
-additional height before placing rows.
+separately. The default **Quran border** fits
+[quran-border.svg](../exports/print-studio/quran-border.svg) inside the existing margins. Allow at
+least 6 mm per side. Saved floral and geometric frames use the new design.
+
+Open **Book labels** to select a surah or xhuz and edit its printed name throughout the book. Clear
+the field to restore its original name. **Starting page number** sets the number printed on the
+first page. Generated ranges keep their book numbering. A reflowed selection starts at the chosen
+number. Navigation, binding and range selection still use physical page positions.
+
+The border shows the xhuz at top left, the first surah on the page at top right and the page number
+at the bottom. **Book elements** controls their visibility and the running header. On pages with
+multiple surahs, the header lists each one. The engine reserves extra space if needed.
 
 The preset uses Uthmanic V2 at 17 pt and Source Serif 4 at 8 pt. Arabic header names use Naskh
 because V2 is indexed by Quran word and page. The word index controls alternating colors across

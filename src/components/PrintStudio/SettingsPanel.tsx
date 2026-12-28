@@ -7,6 +7,7 @@ import {
   BookOpen,
   ChevronDown,
   FileText,
+  Tags,
   Languages,
   LayoutList,
   Scan,
@@ -19,8 +20,10 @@ import {
   LockKeyhole,
 } from 'lucide-react';
 
+import BookLabels from './BookLabels';
 import {
   compact,
+  quranBorder,
   compactStyle,
   traditional,
   defaults,
@@ -65,7 +68,10 @@ export default function SettingsPanel({ store }: { store: Store }) {
             id={`print-${key}`}
             type="checkbox"
             checked={value}
-            onChange={() => change(!value)}
+            onChange={() => {
+              if (key === 'headerPage' && !value) edit({ headerPage: true, number: 'Off' });
+              else change(!value);
+            }}
           />
           {label}
         </label>
@@ -90,7 +96,8 @@ export default function SettingsPanel({ store }: { store: Store }) {
                 edit({
                   ...compactStyle,
                   head: Math.max(6, s.head),
-                  headerPage: s.number === 'Off',
+                  headerPage: ['Off', 'Center'].includes(s.number),
+                  number: s.number === 'Center' ? 'Off' : s.number,
                 });
               } else if (key === 'mode' && classic) {
                 edit({
@@ -104,6 +111,8 @@ export default function SettingsPanel({ store }: { store: Store }) {
                   number: s.headerPage ? 'Center' : s.number,
                   foot: s.headerPage ? Math.max(4, s.foot) : s.foot,
                 });
+              } else if (key === 'frame' && v === quranBorder && s.number === 'Center') {
+                edit({ frame: v, number: 'Off', headerPage: true });
               } else if (key === 'number' && classic && v !== 'Off') {
                 edit({ number: v, foot: Math.max(4, s.foot), headerPage: false });
               } else change(typeof value === 'number' ? +v : v);
@@ -144,14 +153,14 @@ export default function SettingsPanel({ store }: { store: Store }) {
       ].includes(key);
     let factor = length ? units.mm / units[unit] : 1;
     if (distance) factor = 1 / units[unit];
-    const dimensionless = ['rows', 'target', 'leading', 'line'].includes(key);
+    const dimensionless = ['rows', 'target', 'firstPage', 'leading', 'line'].includes(key);
     let suffix = dimensionless ? '' : 'pt';
     if (length || distance) suffix = unit;
     const [min, max] = limits[key] || [0, 200];
     let step = 0.5;
     if (distance || key === 'thickness') step = 0.1;
     if ((length || distance) && unit === 'in') step = 0.01;
-    if (['rows', 'target'].includes(key)) step = 1;
+    if (['rows', 'target', 'firstPage'].includes(key)) step = 1;
     if (['line', 'leading'].includes(key)) step = 0.05;
     return (
       <Numeric
@@ -255,6 +264,14 @@ export default function SettingsPanel({ store }: { store: Store }) {
           </>,
         )}
       {group(
+        Tags,
+        'Book labels',
+        <>
+          <BookLabels store={store} />
+          <div className={css.wide}>{field('firstPage', 'Starting page number')}</div>
+        </>,
+      )}
+      {group(
         Scan,
         'Margins',
         <>
@@ -337,11 +354,14 @@ export default function SettingsPanel({ store }: { store: Store }) {
               {field('arabicTitle', 'Arabic surah name')}
               {field('surahNumber', 'Surah number')}
               {field('ayahRange', 'Ayah range')}
-              {field('headerPage', 'Page number in header')}
+              {field(
+                'headerPage',
+                s.frame === quranBorder ? 'Page number in border' : 'Page number in header',
+              )}
             </>
           )}
-          {field('juz', 'Juz number')}
-          {field('number', 'Page numbers')}
+          {field('juz', 'Show xhuz name')}
+          {field('number', classic ? 'Footer numbers' : 'Page numbers')}
           {!classic && field('border', 'Fine border')}
         </>,
       )}

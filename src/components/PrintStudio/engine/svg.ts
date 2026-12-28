@@ -43,7 +43,7 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
           classic ? '#A58A56' : '#777'
         }" stroke-width=".5"/>`;
       }
-      if (!['ar', 'sq', 'number', 'label', 'title', 'verse'].includes(kind)) {
+      if (!['ar', 'sq', 'number', 'label', 'title', 'verse', 'borderLabel'].includes(kind)) {
         throw Error('Invalid drawing command.');
       }
       if (size > 60 || typeof text !== 'string' || text.length > 200) {
@@ -64,7 +64,9 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
       if (classic) fill = ink(s, index);
       if (kind === 'number' && classic) fill = marker;
       if (kind === 'title') fill = '#80602D';
+      if (kind === 'borderLabel') fill = '#51351f';
       const weight = {
+        borderLabel: 600,
         title: 400,
         verse: s.weight,
         ar: 400,

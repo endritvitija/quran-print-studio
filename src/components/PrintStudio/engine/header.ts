@@ -1,7 +1,8 @@
+import { borderLabels, BorderLabel } from './borderLayout';
 import type { Row } from './compose';
+import { printedPage, surahName, sectionName } from './labels';
 import { canvasMeasure, Measure } from './measure';
-import { geometry, pt, Settings } from './settings';
-import { juz, title } from './source';
+import { geometry, pt, quranBorder, Settings } from './settings';
 
 import chapters from '@/data/chapters/ar.json';
 
@@ -16,6 +17,7 @@ interface Run {
 }
 export interface Header {
   runs: (Run & { x: number; y: number })[];
+  border: BorderLabel[];
   extra: number;
 }
 function pack(
@@ -28,7 +30,7 @@ function pack(
   ranges.forEach(([from, to], c) => {
     const latin = [
       s.surahNumber ? c : '',
-      s.running ? title(c) : '',
+      s.running && (s.frame !== quranBorder || ranges.size > 1) ? surahName(s, c) : '',
       s.ayahRange ? span(from, to) : '',
     ]
       .filter(Boolean)
@@ -65,13 +67,13 @@ export function runningHeader(rows: Row[], s: Settings, n: number, measure: Meas
     arabic,
     width: measure(text, arabic).width,
   });
-  const start = rows[0].cells[0].word;
-  const last = rows[rows.length - 1].cells;
-  const section = s.juz ? run(`Xhuz’i ${span(juz(start), juz(last[last.length - 1].word))}`) : null;
-  const page = s.headerPage ? run(String(n)) : null;
+  const framed = s.frame === quranBorder;
+  const section = !framed && s.juz ? run(sectionName(s, rows)) : null;
+  const page = !framed && s.headerPage ? run(printedPage(s, n)) : null;
   const inset = Math.max(section?.width || 0, page?.width || 0) + 8;
   const lines = pack(rangesFor(rows), s, width - inset * 2, run);
   const runs: Header['runs'] = [];
+  const border = framed ? borderLabels(rows, s, n, measure) : [];
   const y = pt(s.head) * 0.44 + 2.7;
   if (inset * 2 > width) throw Error('Increase the page width for the header.');
   const edge = (r: Run | null, right: boolean) => {
@@ -87,5 +89,5 @@ export function runningHeader(rows: Row[], s: Settings, n: number, measure: Meas
       x += r.width;
     });
   });
-  return { runs, extra: Math.max(0, lines.length - 1) * 16 };
+  return { runs, border, extra: Math.max(0, lines.length - 1) * 16 };
 }

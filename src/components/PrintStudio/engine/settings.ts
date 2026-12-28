@@ -27,6 +27,12 @@ export const pageDefaults = (format: Format) => {
   return { format, width, height, top, bottom, inner, outer };
 };
 export const traditional = 'Traditional Compact Mushaf';
+export const quranBorder = 'Quran border';
+export const labelDefaults = {
+  surahNames: {} as Record<number, string>,
+  xhuzNames: {} as Record<number, string>,
+  firstPage: 1,
+};
 export const traditionalFields = {
   preferredGap: pt(1.5),
   palette: 'Black and dark gold',
@@ -35,7 +41,7 @@ export const traditionalFields = {
   divider: 'Dotted',
   dividerInk: '#C8C3B6',
   thickness: 0.3,
-  frame: 'Floral border',
+  frame: quranBorder,
   markerStyle: 'Medallion',
   arabicTitle: true,
   surahNumber: true,
@@ -54,6 +60,7 @@ export const compactStyle = {
   gap: pt(0.7),
 };
 export const defaults = {
+  ...labelDefaults,
   ...traditionalFields,
   ...pageDefaults('ISO B5'),
   landscape: false,
@@ -158,7 +165,7 @@ export const options = {
   align: ['Top', 'Middle', 'Bottom'],
   palette: ['Black only', 'Black and dark gold', 'Black and olive', 'Custom'],
   divider: ['Dotted', 'Solid', 'None'],
-  frame: ['None', 'Minimal double line', 'Floral border'],
+  frame: ['None', 'Minimal double line', quranBorder],
   markerStyle: ['Black', 'Dark gold', 'Medallion'],
   mode: ['Smart', traditional, 'Fixed lines', 'Original Mushaf'],
   justify: ['Smart', 'Right', 'Center'],
@@ -167,6 +174,7 @@ export const options = {
   goal: ['Maximum readability', 'Balanced', 'Compact', 'Minimum pages', 'Target pages'],
 };
 export const limits: Partial<Record<keyof Settings, number[]>> = {
+  firstPage: [1, 99999],
   weight: [400, 700],
   width: [70, 600],
   height: [70, 600],
@@ -227,8 +235,30 @@ function checkFields(s: Settings) {
     }
   });
 }
+export const maxNameLength = 40;
+function checkNames(names: Record<number, string>, count: number) {
+  if (
+    !names ||
+    Array.isArray(names) ||
+    Object.entries(names).some(
+      ([id, value]) =>
+        !/^[1-9]\d*$/.test(id) ||
+        Number(id) > count ||
+        typeof value !== 'string' ||
+        value.length > maxNameLength ||
+        /[\r\n]/.test(value),
+    )
+  ) {
+    throw Error('Invalid printed names. Check the book labels.');
+  }
+}
 export function checkSettings(s: Settings) {
   checkFields(s);
+  checkNames(s.surahNames, 114);
+  checkNames(s.xhuzNames, 30);
+  if (!Number.isInteger(s.firstPage)) {
+    throw Error('The starting page number must be a whole number.');
+  }
   if (!Number.isInteger(s.rows) || !Number.isInteger(s.target)) {
     throw Error('Rows and target pages must be whole numbers.');
   }
