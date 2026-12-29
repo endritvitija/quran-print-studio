@@ -67,7 +67,7 @@ export function draw(page: Page, s: Settings): Mark[] {
     }
     if (s.bismillah && hasBismillah(word)) {
       const band = prayer(s);
-      marks.push(['bismillah', center, cursor + band / 2, band * 0.92, basmala]);
+      marks.push(['bismillah', center, cursor + band / 2, band * 0.8, basmala]);
     }
     row.cells.forEach((cell) => {
       const mid = x + cell.x + (cell.width + cell.marker) / 2;

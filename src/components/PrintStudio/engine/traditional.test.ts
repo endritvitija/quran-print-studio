@@ -60,7 +60,7 @@ it('keeps the opening name separate from the running label and scales the Bismil
   const [page] = await layout(words.slice(29, 190), plain);
   const marks = draw(page, plain);
   const labels = marks.filter(([kind]) => kind === 'label');
-  expect(labels.map((m) => m[4])).toEqual(['Surah El-Bekare', 'Xhuzi 1', '20', 'El-Bekare']);
+  expect(labels.map((m) => m[4])).toEqual(['2 -- El-Bekare', 'Xhuzi 1', '20', 'El-Bekare']);
   const { x, width } = geometry(plain);
   expect(labels[3][1]).toBeCloseTo(x + width / 2);
   const opening = marks.find((m) => m[4] === basmala)!;
@@ -140,7 +140,7 @@ it('prints escaped names across pages with consecutive numbers and no duplicated
   pages.forEach((page, i) => {
     const marks = draw(page, settings);
     const labels = marks.filter(([kind]) => kind === 'borderLabel');
-    expect(labels.map((m) => m[4])).toEqual(['Surah A & <B>', 'Pjesa I', String(37 + i)]);
+    expect(labels.map((m) => m[4])).toEqual(['2 -- A & <B>', 'Pjesa I', String(37 + i)]);
     const { x, y, width, height } = geometry(settings, page.n);
     expect(labels[0][1]).toBeLessThan(x + width / 2);
     expect(labels[1][1]).toBeGreaterThan(x + width / 2);

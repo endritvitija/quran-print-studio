@@ -5,10 +5,8 @@ import { title, juz } from './source';
 export const surahName = (s: Settings, chapter: number): string =>
   s.surahNames[chapter]?.trim() || title(chapter);
 
-export function surahCaption(s: Settings, chapter: number): string {
-  const name = surahName(s, chapter);
-  return /^Surah\s/i.test(name) ? name : `Surah ${name}`;
-}
+export const surahCaption = (s: Settings, chapter: number): string =>
+  `${chapter} -- ${surahName(s, chapter)}`;
 
 export const xhuzName = (s: Settings, from: number, to = from): string => {
   const first = s.xhuzNames[from]?.trim();

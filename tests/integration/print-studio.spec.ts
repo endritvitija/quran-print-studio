@@ -202,7 +202,7 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
   await page.getByLabel('Zoom', { exact: true }).selectOption('Actual size');
   const sheet = page.locator('article');
   await expect(sheet.locator('text[fill="#51351f"]')).toHaveText([
-    'Surah El-Fatiha',
+    '1 -- El-Fatiha',
     'Xhuzi 1',
     '1',
   ]);
@@ -242,7 +242,7 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
   fs.writeFileSync(info.outputPath('Traditional-six.pdf'), await pdf.save());
   await page.getByText('El-Bekare · 2:17–24', { exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Layout checked');
-  await expect(sheet.getByText('Surah El-Bekare')).toBeVisible();
+  await expect(sheet.getByText('2 -- El-Bekare')).toBeVisible();
   await expect(sheet.getByText(/17–24/)).toHaveCount(0);
   await sheet.screenshot({ path: info.outputPath('reference.png') });
   const passage = await exportPdf(page, 'Ayah range');
@@ -262,33 +262,33 @@ test('Quran border names and starting number persist and reach the PDF renderer'
   const sheet = page.locator('article');
   const labels = sheet.locator('text[fill="#51351f"]');
   await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
-  await expect(labels).toHaveText(['Surah El-Fatiha', 'Xhuzi 1', '1']);
+  await expect(labels).toHaveText(['1 -- El-Fatiha', 'Xhuzi 1', '1']);
   await page.getByText('Book labels', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Surah', exact: true }).selectOption('2');
   await page.getByRole('textbox', { name: 'Surah name' }).fill('Bekare');
   await page.getByRole('textbox', { name: 'Xhuz name' }).fill('Pjesa I');
   await page.getByRole('spinbutton', { name: 'Starting page number' }).fill('101');
-  await expect(labels).toHaveText(['Surah El-Fatiha', 'Pjesa I', '101']);
+  await expect(labels).toHaveText(['1 -- El-Fatiha', 'Pjesa I', '101']);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(labels).toHaveText(['Surah El-Fatiha', 'Pjesa I', '101']);
+  await expect(labels).toHaveText(['1 -- El-Fatiha', 'Pjesa I', '101']);
   await page.getByTitle('Next page').click();
-  await expect(labels).toHaveText(['Surah Bekare', 'Pjesa I', '102']);
+  await expect(labels).toHaveText(['2 -- Bekare', 'Pjesa I', '102']);
   await page.getByText('Book labels', { exact: true }).click();
   await page.getByRole('spinbutton', { name: 'Starting page number' }).fill('200');
-  await expect(labels).toHaveText(['Surah Bekare', 'Pjesa I', '201']);
+  await expect(labels).toHaveText(['2 -- Bekare', 'Pjesa I', '201']);
   await page.getByText('El-Bekare · 2:17–24', { exact: true }).click();
-  await expect(labels).toHaveText(['Surah Bekare', 'Pjesa I', '200']);
+  await expect(labels).toHaveText(['2 -- Bekare', 'Pjesa I', '200']);
   const render = page.waitForRequest('**/api/print-studio/pdf');
   const pdf = await exportPdf(page, 'Ayah range');
   const [marks]: Mark[][] = (await render).postDataJSON().pages;
   expect(marks.filter(([kind]) => kind === 'borderLabel').map((m) => m[4])).toEqual([
-    'Surah Bekare',
+    '2 -- Bekare',
     'Pjesa I',
     '200',
   ]);
   expect(pdf.getPageCount()).toBe(1);
   await page.getByRole('textbox', { name: 'Xhuz name' }).clear();
-  await expect(labels).toHaveText(['Surah Bekare', 'Xhuzi 1', '200']);
+  await expect(labels).toHaveText(['2 -- Bekare', 'Xhuzi 1', '200']);
 });
 
 test('plain headers stay on the same sides and surah openings have no rules', async ({
@@ -301,7 +301,7 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   await page.getByLabel('Separators').selectOption('None');
   await page.getByLabel('Zoom', { exact: true }).selectOption('Actual size');
   const sheet = page.locator('article');
-  await expect(sheet.getByText('Surah El-Fatiha')).toBeVisible();
+  await expect(sheet.getByText('1 -- El-Fatiha')).toBeVisible();
   await expect(sheet.locator('div > svg > path')).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveText('Preview checked');
   await expect(sheet.getByText('El-Bekare', { exact: true })).toBeVisible();
@@ -316,15 +316,16 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   await expect(opening.locator('path')).toHaveCount(13);
   await expect(opening).toHaveCSS('fill', 'rgb(23, 23, 23)');
   expect(box!.width).toBeGreaterThan(paper!.width * 0.26);
+  expect(box!.width).toBeLessThan(paper!.width * 0.43);
   const title = await sheet.getByText('El-Bekare', { exact: true }).boundingBox();
   expect(box!.x + box!.width / 2).toBeCloseTo(title!.x + title!.width / 2, 0);
   expect(box!.y).toBeGreaterThan(title!.y + title!.height);
-  const firstLeft = sheet.getByText('Surah El-Fatiha');
+  const firstLeft = sheet.getByText('1 -- El-Fatiha');
   const firstRight = sheet.getByText('Xhuzi 1');
   expect((await firstLeft.boundingBox())!.x).toBeLessThan((await firstRight.boundingBox())!.x);
   await sheet.screenshot({ path: info.outputPath('opening.png') });
   await page.getByTitle('Next page').click();
-  const left = sheet.getByText('Surah El-Bekare', { exact: true });
+  const left = sheet.getByText('2 -- El-Bekare', { exact: true });
   const right = sheet.getByText('Xhuzi 1', { exact: true });
   await expect(left).toBeVisible();
   await expect(right).toBeVisible();
