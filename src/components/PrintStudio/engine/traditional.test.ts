@@ -44,6 +44,7 @@ it('keeps pairs, headers and verse ornaments aligned across the entire book', as
   expect(await layout(words.slice(0, 3000), s, 6)).toEqual(pages.slice(0, 6));
   expect(validate(pages, words, s, measure, true).count).toBe(77429);
   const marks = pages.flatMap((p) => draw(p, s));
+  expect(marks.filter(([kind]) => kind === 'bismillah')).toHaveLength(112);
   expect(marks.filter((m) => m[0] === 'number')).toHaveLength(6236);
   expect(marks.filter((m) => m[0] === 'verse')).toHaveLength(6236);
   expect(marks.filter((m) => m[0] === 'ar' && m[7] !== undefined).map((m) => m[7])).toEqual(
@@ -54,11 +55,9 @@ it('keeps pairs, headers and verse ornaments aligned across the entire book', as
     true,
   );
 }, 15000);
-it('keeps the opening name separate from the running label and widens only the Bismillah', async () => {
-  const input = words.slice(29, 190);
+it('keeps the opening name separate from the running label and scales the Bismillah proportionally', async () => {
   const plain = upgradeSettings({ ...s, frame: 'None', firstPage: 20 });
-  expect(plain.number).toBe('Center');
-  const [page] = await layout(input, plain);
+  const [page] = await layout(words.slice(29, 190), plain);
   const marks = draw(page, plain);
   const labels = marks.filter(([kind]) => kind === 'label');
   expect(labels.map((m) => m[4])).toEqual(['Surah El-Bekare', 'Xhuzi 1', '20', 'El-Bekare']);
@@ -67,7 +66,10 @@ it('keeps the opening name separate from the running label and widens only the B
   const opening = marks.find((m) => m[4] === basmala)!;
   expect(opening[1]).toBeCloseTo(labels[3][1]);
   expect(opening[3]).toBeGreaterThan(plain.size);
-  expect(svg(marks, plain).match(/textLength=/g)).toHaveLength(1);
+  const output = svg(marks, plain);
+  expect(output).toContain('preserveAspectRatio="xMidYMid meet"');
+  expect(output).not.toContain('textLength=');
+  expect(output).toContain(`aria-label="${basmala}"`);
 });
 it('still allows optional header details and reserves extra lines for short surahs', async () => {
   const details = { ...s, frame: 'None', arabicTitle: true, surahNumber: true, ayahRange: true };

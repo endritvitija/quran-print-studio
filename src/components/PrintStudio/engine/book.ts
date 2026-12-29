@@ -1,13 +1,13 @@
 /* eslint-disable no-restricted-syntax -- Ordered windows require early exit. */
 /* eslint-disable no-await-in-loop -- Process one batch at a time for cancellation and bounded memory. */
 import fetchWords from './data';
-import { basmala, draw } from './drawing';
+import { draw } from './drawing';
 import { headerMeter } from './header';
 import { canvasMeasure, loadFonts } from './measure';
-import { build, first, hasBismillah, Page, Progress } from './paginate';
+import { build, first, Page, Progress } from './paginate';
 import { checkSettings, geometry, Settings } from './settings';
 import { Selection, total, Word } from './source';
-import { loadPages, v2, openingGlyphs } from './v2';
+import { loadPages, v2 } from './v2';
 import { validate } from './validate';
 
 const books = new Map<string, Book>();
@@ -50,14 +50,6 @@ async function layout(words: Word[], s: Settings, job: Job, limit = Infinity, co
     complete,
     headerMeter(s),
   );
-  const { width } = geometry(s);
-  if (
-    s.bismillah &&
-    pages.some((p) => p.rows.some((r) => hasBismillah(first(r)))) &&
-    measure(encoded ? openingGlyphs : basmala, true, encoded ? 1 : 0).width > width - 2
-  ) {
-    throw Error('The Bismillah exceeds the usable width. Reduce Arabic size or enlarge the page.');
-  }
   const exact =
     complete &&
     pages[pages.length - 1]?.rows.slice(-1)[0]?.cells.slice(-1)[0]?.word.index ===

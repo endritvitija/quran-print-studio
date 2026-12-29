@@ -1,4 +1,5 @@
-import { basmala, Mark } from './drawing';
+import bismillah from './bismillah.svg?raw';
+import type { Mark } from './drawing';
 import { family, arabicFace } from './measure';
 import { divider, frame, ink } from './ornament';
 import { compact, geometry, Settings } from './settings';
@@ -24,6 +25,15 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
       const classic = compact(s);
       let marker = '#222';
       if (classic) marker = s.markerStyle === 'Black' ? '#171717' : '#80602D';
+      if (kind === 'bismillah') {
+        // The SVG viewBox scales the calligraphy uniformly within the opening.
+        return bismillah.replace(
+          '<svg ',
+          `<svg x="${x - width / 2}" y="${
+            y - size / 2
+          }" width="${width}" height="${size}" fill="#171717" `,
+        );
+      }
       if (kind === 'frame') {
         if (!allowFrame) throw Error('Unexpected page frame.');
         allowFrame = false;
@@ -54,12 +64,6 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
         pageFile(sourcePage);
         face = `${family(pageFace(sourcePage))}, ${face}`;
       } else if (ar) face = family(kind !== 'ar' ? 'Naskh' : arabicFace(s, text));
-      const opening =
-        kind === 'ar' && text === basmala
-          ? ` textLength="${num(
-              Math.min(width * 0.88, s.size * 11.7),
-            )}" lengthAdjust="spacingAndGlyphs"`
-          : '';
       const label = encoded ? ` aria-label="${escapeText(text).replace(/"/g, '&quot;')}"` : '';
       let fill = kind === 'sq' ? s.color : '#101010';
       if (classic) fill = ink(s, index);
@@ -75,7 +79,7 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
         sq: s.weight,
         label: 600,
       }[kind];
-      return `<text x="${x}" y="${y}" font-family="${face}"${label}${opening} font-size="${size}" font-weight="${weight}" direction="${
+      return `<text x="${x}" y="${y}" font-family="${face}"${label} font-size="${size}" font-weight="${weight}" direction="${
         ar ? 'rtl' : 'ltr'
       }" fill="${fill}">${escapeText(encoded ? glyph! : text)}</text>`;
     })

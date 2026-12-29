@@ -2,7 +2,6 @@
 import type { Word } from './source';
 
 export const v2 = 'Uthmanic V2';
-export const openingGlyphs = '\uFC41\uFC42\uFC43\uFC44';
 export const pageFace = (page: number) => `QCF2P${page}`;
 export function pageFile(page: number) {
   if (!Number.isInteger(page) || page < 1 || page > 604) throw Error('Invalid V2 source page.');
@@ -33,7 +32,7 @@ export async function loadPages(
   signal: AbortSignal,
   progress: (message: string) => void,
 ) {
-  const required = Array.from(new Set([1, ...words.map((word) => word.page)]));
+  const required = Array.from(new Set(words.map((word) => word.page)));
   const pages = required.filter((n) => !loaded.has(n));
   for (let i = 0; i < pages.length; i += 12) {
     signal.throwIfAborted();

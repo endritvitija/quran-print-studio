@@ -87,12 +87,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     checkSettings(settings);
     geometry(settings);
-    if (
-      !Array.isArray(pages) ||
-      !pages.length ||
-      pages.length > 24 ||
-      pages.flat().length > 32000
-    ) {
+    if (!Array.isArray(pages) || !pages.length || pages.length > 24) throw Error();
+    const marks: Mark[] = pages.flat();
+    // Each opening expands to a full SVG. The complete book contains 112.
+    if (marks.length > 32000 || marks.filter(([kind]) => kind === 'bismillah').length > 112) {
       throw Error();
     }
   } catch {

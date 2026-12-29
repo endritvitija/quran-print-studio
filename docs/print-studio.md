@@ -60,7 +60,7 @@ number. Navigation, binding and range selection still use physical page position
 
 The header shows the first surah on the left and the xhuz on the right, including on mirrored pages.
 For example, **Surah El-Bekare** appears opposite **Xhuzi 1**. The page number sits at the bottom.
-Each new surah opens with its name alone and a wider, centered Bismillah where applicable. **Book
+Each new surah opens with its name alone and a larger, centered Bismillah where applicable. **Book
 elements** lets you add the Arabic name, surah number and ayah range to the header. For a plain
 page, set **Page frame** and **Separators** to **None** under **Traditional style**.
 
@@ -107,8 +107,10 @@ the exact count after changing fonts or platforms.
   IDs and 6,236 verse lengths. Empty fields block rendering. No translation service runs at export.
 - **Uthmanic V2** uses the King Fahad Complex V2 page fonts in WOFF2 format. The visible Arabic
   word, including any pause signs, is drawn with its original `code_v2` and source page. Ayah
-  markers also use these fonts. The four glyphs from 1:1 supply the decorative Bismillah for
-  applicable surahs. Reflow never changes the glyph mapping.
+  markers also use these fonts. The
+  [opening Bismillah](../src/components/PrintStudio/engine/bismillah.svg) uses the outlines of the
+  four Uthmanic V2 glyphs from 1:1, shaped together in right-to-left order. It scales proportionally
+  in preview and PDF. Reflow never changes the glyph mapping.
 - The Arabic Unicode string from the JSON remains the accessibility label and the basis for
   comparison. Glyph codes in a V2 PDF are page-specific, so copying or searching Arabic can yield
   presentation codes. Select Naskh for Unicode Arabic typography. The two editions can differ in

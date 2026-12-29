@@ -64,7 +64,7 @@ test('first six generated pages are stable through zoom, full pagination and ran
   const sheet = page.locator('article');
   for (let n = 1; n <= 6; n += 1) {
     await expect(sheet).toHaveAttribute('aria-label', `Book page ${n}`);
-    preview.push(await sheet.locator('div svg').innerHTML());
+    preview.push(await sheet.locator('div > svg').innerHTML());
     await sheet.screenshot({ path: info.outputPath(`page-${n}.png`) });
     if (n < 6) await page.getByTitle('Next page').click();
   }
@@ -73,7 +73,7 @@ test('first six generated pages are stable through zoom, full pagination and ran
   await expect(page.getByRole('status')).toHaveText('Layout checked');
   for (let n = 1; n <= 6; n += 1) {
     await expect(sheet).toHaveAttribute('aria-label', `Book page ${n}`);
-    expect(await sheet.locator('div svg').innerHTML()).toBe(preview[n - 1]);
+    expect(await sheet.locator('div > svg').innerHTML()).toBe(preview[n - 1]);
     if (n < 6) await page.getByTitle('Next page').click();
   }
   const pdf = await exportPdf(page, 'Generated pages');
@@ -212,7 +212,7 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
   const previews: string[] = [];
   for (let n = 1; n <= 6; n += 1) {
     await expect(sheet).toHaveAttribute('aria-label', `Book page ${n}`);
-    previews.push(await sheet.locator('div svg').innerHTML());
+    previews.push(await sheet.locator('div > svg').innerHTML());
     await sheet.screenshot({ path: info.outputPath(`page-${n}.png`) });
     if (n < 6) await page.getByTitle('Next page').click();
   }
@@ -234,7 +234,7 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
   await expect(page.getByRole('status')).toHaveText('Layout checked');
   for (let n = 1; n <= 6; n += 1) {
     await expect(sheet).toHaveAttribute('aria-label', `Book page ${n}`);
-    expect(await sheet.locator('div svg').innerHTML()).toBe(previews[n - 1]);
+    expect(await sheet.locator('div > svg').innerHTML()).toBe(previews[n - 1]);
     if (n < 6) await page.getByTitle('Next page').click();
   }
   const pdf = await exportPdf(page, 'Generated pages');
@@ -302,13 +302,17 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   await page.getByLabel('Zoom', { exact: true }).selectOption('Actual size');
   const sheet = page.locator('article');
   await expect(sheet.getByText('Surah El-Fatiha')).toBeVisible();
-  await expect(sheet.locator('div svg path')).toHaveCount(0);
+  await expect(sheet.locator('div > svg > path')).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveText('Preview checked');
   await expect(sheet.getByText('El-Bekare', { exact: true })).toBeVisible();
-  const opening = sheet.locator(`text[aria-label="${basmala}"]`);
+  const opening = sheet.getByRole('img', { name: basmala });
   const box = await opening.boundingBox();
   const paper = await sheet.boundingBox();
-  expect(box!.width).toBeGreaterThan(paper!.width * 0.35);
+  expect(box!.width / box!.height).toBeCloseTo(14153 / 3408, 1);
+  expect(box!.width).toBeGreaterThan(paper!.width * 0.26);
+  const title = await sheet.getByText('El-Bekare', { exact: true }).boundingBox();
+  expect(box!.x + box!.width / 2).toBeCloseTo(title!.x + title!.width / 2, 0);
+  expect(box!.y).toBeGreaterThan(title!.y + title!.height);
   const firstLeft = sheet.getByText('Surah El-Fatiha');
   const firstRight = sheet.getByText('Xhuzi 1');
   expect((await firstLeft.boundingBox())!.x).toBeLessThan((await firstRight.boundingBox())!.x);

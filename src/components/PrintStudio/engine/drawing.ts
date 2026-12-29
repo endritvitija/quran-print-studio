@@ -3,11 +3,11 @@ import { printedPage, surahName } from './labels';
 import { verseSize } from './metrics';
 import { first, heading, hasBismillah, intro, opening, Page, prayer } from './paginate';
 import { compact, separator, geometry, pt, Settings } from './settings';
-import { v2, openingGlyphs } from './v2';
+import { v2 } from './v2';
 
 type TextKind = 'ar' | 'sq' | 'label' | 'number' | 'title' | 'verse' | 'borderLabel';
 export type Mark = [
-  TextKind | 'ring' | 'box' | 'frame' | 'divider',
+  TextKind | 'bismillah' | 'ring' | 'box' | 'frame' | 'divider',
   number,
   number,
   number,
@@ -66,15 +66,8 @@ export function draw(page: Page, s: Settings): Mark[] {
       cursor += heading(s);
     }
     if (s.bismillah && hasBismillah(word)) {
-      marks.push([
-        'ar',
-        center,
-        cursor + prayer(s) * 0.65,
-        Math.min(60, s.size * 1.2),
-        basmala,
-        encoded ? 1 : undefined,
-        encoded ? openingGlyphs : undefined,
-      ]);
+      const band = prayer(s);
+      marks.push(['bismillah', center, cursor + band / 2, band * 0.92, basmala]);
     }
     row.cells.forEach((cell) => {
       const mid = x + cell.x + (cell.width + cell.marker) / 2;
