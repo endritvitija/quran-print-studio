@@ -1,14 +1,6 @@
 import { useState, useEffect } from 'react';
 
-import {
-  checkSettings,
-  compact,
-  labelDefaults,
-  traditionalFields,
-  defaults,
-  presets,
-  Settings,
-} from './engine/settings';
+import { checkSettings, upgradeSettings, defaults, presets, Settings } from './engine/settings';
 
 export function download(file: Blob, name: string) {
   const url = URL.createObjectURL(file);
@@ -20,18 +12,6 @@ export function download(file: Blob, name: string) {
 }
 const storageKey = 'quran-print-v1';
 const initial = Object.keys(presets)[0];
-function upgrade(value: Settings) {
-  const settings = { ...labelDefaults, ...traditionalFields, ...value };
-  if (['Traditional geometric', 'Floral border'].includes(settings.frame)) {
-    settings.frame = traditionalFields.frame;
-    if (compact(settings) && settings.number === 'Center') {
-      settings.headerPage = true;
-      settings.number = 'Off';
-    }
-  }
-  checkSettings(settings);
-  return settings;
-}
 function read() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
@@ -40,9 +20,14 @@ function read() {
         saved.value.arabic = defaults.arabic;
         saved.value.latin = defaults.latin;
       }
-      saved.value = upgrade(saved.value);
+      if (!saved.simpleHeaders) {
+        saved.value.arabicTitle = false;
+        saved.value.surahNumber = false;
+        saved.value.ayahRange = false;
+      }
+      saved.value = upgradeSettings(saved.value);
       Object.keys(saved.custom).forEach((key) => {
-        saved.custom[key] = upgrade(saved.custom[key]);
+        saved.custom[key] = upgradeSettings(saved.custom[key]);
       });
       return saved as { name: string; value: Settings; custom: Record<string, Settings> };
     }
@@ -60,7 +45,10 @@ export function usePresets() {
   useEffect(() => {
     try {
       checkSettings(state.value);
-      localStorage.setItem(storageKey, JSON.stringify({ ...state, v2Defaults: true }));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ ...state, v2Defaults: true, simpleHeaders: true }),
+      );
     } catch {
       /* Keep the last valid save during edits or when storage is disabled. */
     }
@@ -119,7 +107,7 @@ export function usePresets() {
     if (!file) return;
     try {
       const value = JSON.parse(await file.text());
-      edit(upgrade(value));
+      edit(upgradeSettings(value));
     } catch (e) {
       window.alert((e as Error).message);
     }

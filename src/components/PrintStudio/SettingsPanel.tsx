@@ -113,6 +113,8 @@ export default function SettingsPanel({ store }: { store: Store }) {
                 });
               } else if (key === 'frame' && v === quranBorder && s.number === 'Center') {
                 edit({ frame: v, number: 'Off', headerPage: true });
+              } else if (key === 'frame' && v !== quranBorder && s.headerPage) {
+                edit({ frame: v, number: 'Center', headerPage: false, foot: Math.max(4, s.foot) });
               } else if (key === 'number' && classic && v !== 'Off') {
                 edit({ number: v, foot: Math.max(4, s.foot), headerPage: false });
               } else change(typeof value === 'number' ? +v : v);
@@ -354,10 +356,7 @@ export default function SettingsPanel({ store }: { store: Store }) {
               {field('arabicTitle', 'Arabic surah name')}
               {field('surahNumber', 'Surah number')}
               {field('ayahRange', 'Ayah range')}
-              {field(
-                'headerPage',
-                s.frame === quranBorder ? 'Page number in border' : 'Page number in header',
-              )}
+              {s.frame === quranBorder && field('headerPage', 'Page number in border')}
             </>
           )}
           {field('juz', 'Show xhuz name')}

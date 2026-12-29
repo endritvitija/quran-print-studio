@@ -103,7 +103,7 @@ export function paginate(
     const n = pages.length + 1;
     let j = pageBreak(rows, i, s, height, n, final);
     let header: Header | undefined;
-    if (compact(s) && meter) {
+    if (meter) {
       header = runningHeader(rows.slice(i, j), s, n, meter);
       let reserved = 0;
       while (header.extra > reserved) {

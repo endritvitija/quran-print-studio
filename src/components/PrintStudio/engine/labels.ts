@@ -5,12 +5,17 @@ import { title, juz } from './source';
 export const surahName = (s: Settings, chapter: number): string =>
   s.surahNames[chapter]?.trim() || title(chapter);
 
+export function surahCaption(s: Settings, chapter: number): string {
+  const name = surahName(s, chapter);
+  return /^Surah\s/i.test(name) ? name : `Surah ${name}`;
+}
+
 export const xhuzName = (s: Settings, from: number, to = from): string => {
   const first = s.xhuzNames[from]?.trim();
-  if (from === to) return first || `Xhuz ${from}`;
+  if (from === to) return first || `Xhuzi ${from}`;
   const last = s.xhuzNames[to]?.trim();
-  if (!first && !last) return `Xhuz ${from}–${to}`;
-  return `${first || `Xhuz ${from}`} – ${last || `Xhuz ${to}`}`;
+  if (!first && !last) return `Xhuzi ${from}–${to}`;
+  return `${first || `Xhuzi ${from}`} – ${last || `Xhuzi ${to}`}`;
 };
 
 export const printedPage = (s: Settings, page: number): string => String(s.firstPage + page - 1);

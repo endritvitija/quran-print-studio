@@ -5,7 +5,7 @@ import { basmala, draw } from './drawing';
 import { headerMeter } from './header';
 import { canvasMeasure, loadFonts } from './measure';
 import { build, first, hasBismillah, Page, Progress } from './paginate';
-import { compact, checkSettings, geometry, Settings } from './settings';
+import { checkSettings, geometry, Settings } from './settings';
 import { Selection, total, Word } from './source';
 import { loadPages, v2, openingGlyphs } from './v2';
 import { validate } from './validate';
@@ -48,7 +48,7 @@ async function layout(words: Word[], s: Settings, job: Job, limit = Infinity, co
     job.progress,
     limit,
     complete,
-    compact(s) ? headerMeter(s) : undefined,
+    headerMeter(s),
   );
   const { width } = geometry(s);
   if (

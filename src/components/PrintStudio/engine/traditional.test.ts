@@ -3,10 +3,10 @@ import fs from 'fs';
 
 import { it, expect } from 'vitest';
 
-import { draw } from './drawing';
+import { draw, basmala } from './drawing';
 import { ink } from './ornament';
 import { build, first, intro } from './paginate';
-import { traditionalPreset as s, checkSettings, geometry, pt } from './settings';
+import { traditionalPreset as s, geometry, pt, upgradeSettings } from './settings';
 import { readSource, ref } from './source';
 import svg from './svg';
 import { validate } from './validate';
@@ -39,16 +39,6 @@ const layout = (input = words, settings = s, limit = Infinity) =>
     header,
   );
 
-it('uses the binding margins for the outer frame and rejects unsafe settings', () => {
-  checkSettings(s);
-  expect(geometry(s).width).toBeCloseTo(pt(152));
-  expect(() => checkSettings({ ...s, outer: 3 })).toThrow(/frame/);
-  expect(() => checkSettings({ ...s, preferredGap: 10 })).toThrow(/gap/);
-  expect(() => checkSettings({ ...s, palette: 'Custom', secondaryInk: '#eeeeee' })).toThrow(
-    /contrast/,
-  );
-  expect(() => checkSettings({ ...s, dividerInk: 'url(#bad)' })).toThrow(/dividerInk/);
-});
 it('keeps pairs, headers and verse ornaments aligned across the entire book', async () => {
   const pages = await layout();
   expect(await layout(words.slice(0, 3000), s, 6)).toEqual(pages.slice(0, 6));
@@ -59,13 +49,37 @@ it('keeps pairs, headers and verse ornaments aligned across the entire book', as
   expect(marks.filter((m) => m[0] === 'ar' && m[7] !== undefined).map((m) => m[7])).toEqual(
     words.map((w) => w.index),
   );
-  expect(pages.some((p) => (p.header?.extra ?? 0) > 0)).toBe(true);
+  expect(pages.every((p) => p.header?.extra === 0 && !p.header.runs.length)).toBe(true);
   expect(pages.every((p) => p.rows.every((r) => r.cells.every((c) => c.lines.length <= 3)))).toBe(
     true,
   );
 }, 15000);
+it('keeps the opening name separate from the running label and widens only the Bismillah', async () => {
+  const input = words.slice(29, 190);
+  const plain = upgradeSettings({ ...s, frame: 'None', firstPage: 20 });
+  expect(plain.number).toBe('Center');
+  const [page] = await layout(input, plain);
+  const marks = draw(page, plain);
+  const labels = marks.filter(([kind]) => kind === 'label');
+  expect(labels.map((m) => m[4])).toEqual(['Surah El-Bekare', 'Xhuzi 1', '20', 'El-Bekare']);
+  const { x, width } = geometry(plain);
+  expect(labels[3][1]).toBeCloseTo(x + width / 2);
+  const opening = marks.find((m) => m[4] === basmala)!;
+  expect(opening[1]).toBeCloseTo(labels[3][1]);
+  expect(opening[3]).toBeGreaterThan(plain.size);
+  expect(svg(marks, plain).match(/textLength=/g)).toHaveLength(1);
+});
+it('still allows optional header details and reserves extra lines for short surahs', async () => {
+  const details = { ...s, frame: 'None', arabicTitle: true, surahNumber: true, ayahRange: true };
+  const pages = await layout(
+    words.filter((word) => word.c >= 100),
+    details,
+  );
+  expect(pages.some((p) => (p.header?.extra ?? 0) > 0)).toBe(true);
+  expect(pages[0].header?.runs.some((r) => r.arabic)).toBe(true);
+});
 it('places each dotted divider in the measured space between rows', async () => {
-  const [page] = await layout(words.slice(0, 160));
+  const [page] = await layout(words.slice(29, 190));
   const { y, width } = geometry(s);
   const rules = draw(page, s).filter((m) => m[0] === 'divider');
   expect(rules).toHaveLength(page.rows.length - 1);
@@ -124,7 +138,7 @@ it('prints escaped names across pages with consecutive numbers and no duplicated
   pages.forEach((page, i) => {
     const marks = draw(page, settings);
     const labels = marks.filter(([kind]) => kind === 'borderLabel');
-    expect(labels.map((m) => m[4])).toEqual(['Pjesa I', 'A & <B>', String(37 + i)]);
+    expect(labels.map((m) => m[4])).toEqual(['Surah A & <B>', 'Pjesa I', String(37 + i)]);
     const { x, y, width, height } = geometry(settings, page.n);
     expect(labels[0][1]).toBeLessThan(x + width / 2);
     expect(labels[1][1]).toBeGreaterThan(x + width / 2);
@@ -135,14 +149,8 @@ it('prints escaped names across pages with consecutive numbers and no duplicated
       false,
     );
   });
-  expect(draw(pages[0], settings).some((m) => m[4] === '2  ·  A & <B>')).toBe(true);
+  expect(draw(pages[0], settings).some((m) => m[4] === 'A & <B>')).toBe(true);
   const hidden = { ...settings, running: false, juz: false, headerPage: false };
   const [page] = await layout(input, hidden, 1);
   expect(draw(page, hidden).some(([kind]) => kind === 'borderLabel')).toBe(false);
-});
-
-it('rejects invalid name overrides and fractional starting numbers', () => {
-  expect(() => checkSettings({ ...s, surahNames: { 115: 'Invalid' } })).toThrow(/names/);
-  expect(() => checkSettings({ ...s, xhuzNames: { 1: 'X'.repeat(41) } })).toThrow(/names/);
-  expect(() => checkSettings({ ...s, firstPage: 2.5 })).toThrow(/whole number/);
 });

@@ -1,4 +1,4 @@
-import type { Mark } from './drawing';
+import { basmala, Mark } from './drawing';
 import { family, arabicFace } from './measure';
 import { divider, frame, ink } from './ornament';
 import { compact, geometry, Settings } from './settings';
@@ -14,7 +14,7 @@ const num = (n: number) => {
 };
 // Both destinations use only these primitives. Never accept client HTML, URLs or styles.
 export default function svg(marks: Mark[], s: Settings, page = 1) {
-  const { w, h } = geometry(s);
+  const { w, h, width } = geometry(s);
   let allowFrame = compact(s) && s.frame !== 'None';
   const content = marks
     .map(([kind, left, top, value, text, sourcePage, glyph, index]) => {
@@ -38,11 +38,6 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
           Number(text),
         )}" fill="none" stroke="#777" stroke-width=".45"/>`;
       }
-      if (kind === 'rule') {
-        return `<path d="M${x} ${y}h${size}" stroke="${
-          classic ? '#A58A56' : '#777'
-        }" stroke-width=".5"/>`;
-      }
       if (!['ar', 'sq', 'number', 'label', 'title', 'verse', 'borderLabel'].includes(kind)) {
         throw Error('Invalid drawing command.');
       }
@@ -59,6 +54,12 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
         pageFile(sourcePage);
         face = `${family(pageFace(sourcePage))}, ${face}`;
       } else if (ar) face = family(kind !== 'ar' ? 'Naskh' : arabicFace(s, text));
+      const opening =
+        kind === 'ar' && text === basmala
+          ? ` textLength="${num(
+              Math.min(width * 0.88, s.size * 11.7),
+            )}" lengthAdjust="spacingAndGlyphs"`
+          : '';
       const label = encoded ? ` aria-label="${escapeText(text).replace(/"/g, '&quot;')}"` : '';
       let fill = kind === 'sq' ? s.color : '#101010';
       if (classic) fill = ink(s, index);
@@ -74,7 +75,7 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
         sq: s.weight,
         label: 600,
       }[kind];
-      return `<text x="${x}" y="${y}" font-family="${face}"${label} font-size="${size}" font-weight="${weight}" direction="${
+      return `<text x="${x}" y="${y}" font-family="${face}"${label}${opening} font-size="${size}" font-weight="${weight}" direction="${
         ar ? 'rtl' : 'ltr'
       }" fill="${fill}">${escapeText(encoded ? glyph! : text)}</text>`;
     })

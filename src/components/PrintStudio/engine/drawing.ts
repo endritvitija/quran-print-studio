@@ -1,14 +1,13 @@
 /* eslint-disable react-func/max-lines-per-function */
-import { printedPage, surahName, xhuzName } from './labels';
+import { printedPage, surahName } from './labels';
 import { verseSize } from './metrics';
 import { first, heading, hasBismillah, intro, opening, Page, prayer } from './paginate';
 import { compact, separator, geometry, pt, Settings } from './settings';
-import { juz } from './source';
 import { v2, openingGlyphs } from './v2';
 
 type TextKind = 'ar' | 'sq' | 'label' | 'number' | 'title' | 'verse' | 'borderLabel';
 export type Mark = [
-  TextKind | 'ring' | 'box' | 'rule' | 'frame' | 'divider',
+  TextKind | 'ring' | 'box' | 'frame' | 'divider',
   number,
   number,
   number,
@@ -25,30 +24,20 @@ export function draw(page: Page, s: Settings): Mark[] {
   const marks: Mark[] = [];
   const encoded = s.arabic === v2;
   if (page.blank) return marks;
-  const start = first(page.rows[0]);
   const classic = compact(s);
-  if (classic) {
-    if (s.frame !== 'None') {
-      marks.push(['frame', x, y - pt(s.head), width, String(h - 2 * bleed - pt(s.top + s.bottom))]);
-    }
-    const top = y - pt(s.head);
-    page.header?.border.forEach((r) =>
-      marks.push(['borderLabel', x + r.x, top + r.y, r.size, r.text]),
-    );
-    page.header?.runs.forEach((r) =>
-      marks.push([r.arabic ? 'title' : 'label', x + r.x, top + r.y, r.arabic ? 11 : 8.5, r.text]),
-    );
-    if (page.header?.runs.length) marks.push(['rule', x, y + page.header.extra - 2.5, width, '']);
-  } else if (s.border) {
+  const headerTop = y - pt(s.head);
+  if (classic && s.frame !== 'None') {
+    marks.push(['frame', x, headerTop, width, String(h - 2 * bleed - pt(s.top + s.bottom))]);
+  } else if (!classic && s.border) {
     const b = bleed + pt(2.2);
     marks.push(['box', b, b, w - b * 2, String(h - b * 2)]);
   }
-  const caption = [s.running ? surahName(s, start.c) : '', s.juz ? xhuzName(s, juz(start)) : '']
-    .filter(Boolean)
-    .join('   /   ');
-  if (!classic && caption) {
-    marks.push(['label', center, y - pt(s.head) / 2 + 2.4, Math.min(8, width / 18), caption]);
-  }
+  page.header?.border.forEach((r) =>
+    marks.push(['borderLabel', x + r.x, headerTop + r.y, r.size, r.text]),
+  );
+  page.header?.runs.forEach((r) =>
+    marks.push([r.arabic ? 'title' : 'label', x + r.x, headerTop + r.y, r.size, r.text]),
+  );
   if (s.number !== 'Off') {
     const pos = (s.number === 'Inner') === innerRight ? x + width - 9 : x + 9;
     marks.push([
@@ -63,7 +52,7 @@ export function draw(page: Page, s: Settings): Mark[] {
     const word = first(row);
     const top = y + row.y;
     let cursor = top - intro(s, word);
-    if (k && separator(s)) {
+    if (k && separator(s) && !intro(s, word)) {
       const previous = page.rows[k - 1];
       marks.push(['divider', x, (y + previous.y + previous.height + cursor) / 2, width, '']);
     }
@@ -73,25 +62,15 @@ export function draw(page: Page, s: Settings): Mark[] {
         throw Error(`Page ${page.n} is too narrow for the surah heading. Increase the page width.`);
       }
       const cy = cursor + heading(s) / 2;
-      marks.push(
-        ['rule', x, cy, width * 0.17, ''],
-        ['rule', x + width * 0.83, cy, width * 0.17, ''],
-      );
-      marks.push([
-        'label',
-        center,
-        cy + size * 0.34,
-        size,
-        `${word.c}  ·  ${surahName(s, word.c)}`,
-      ]);
+      marks.push(['label', center, cy + size * 0.34, size, surahName(s, word.c)]);
       cursor += heading(s);
     }
     if (s.bismillah && hasBismillah(word)) {
       marks.push([
         'ar',
         center,
-        cursor + prayer(s) * 0.63,
-        s.size,
+        cursor + prayer(s) * 0.65,
+        Math.min(60, s.size * 1.2),
         basmala,
         encoded ? 1 : undefined,
         encoded ? openingGlyphs : undefined,

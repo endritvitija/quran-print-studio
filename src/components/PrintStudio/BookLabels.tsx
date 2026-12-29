@@ -65,7 +65,7 @@ export default function BookLabels({ store }: Props): JSX.Element {
           ))}
         </select>
       </label>
-      {nameField('xhuzNames', xhuz, 'Xhuz name', `Xhuz ${xhuz}`)}
+      {nameField('xhuzNames', xhuz, 'Xhuz name', `Xhuzi ${xhuz}`)}
     </>
   );
 }

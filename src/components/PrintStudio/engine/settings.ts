@@ -43,9 +43,9 @@ export const traditionalFields = {
   thickness: 0.3,
   frame: quranBorder,
   markerStyle: 'Medallion',
-  arabicTitle: true,
-  surahNumber: true,
-  ayahRange: true,
+  arabicTitle: false,
+  surahNumber: false,
+  ayahRange: false,
   headerPage: true,
   autoRows: true,
 };
@@ -277,6 +277,23 @@ export function checkSettings(s: Settings) {
   if (s.border && Math.min(s.inner + s.gutter, s.outer, s.top, s.bottom) < 4) {
     throw Error('The border needs 4 mm of margin on each side.');
   }
+}
+export function upgradeSettings(value: Settings): Settings {
+  const settings = { ...labelDefaults, ...traditionalFields, ...value };
+  if (['Traditional geometric', 'Floral border'].includes(settings.frame)) {
+    settings.frame = traditionalFields.frame;
+    if (compact(settings) && settings.number === 'Center') {
+      settings.headerPage = true;
+      settings.number = 'Off';
+    }
+  }
+  if (compact(settings) && settings.frame !== quranBorder && settings.headerPage) {
+    settings.headerPage = false;
+    settings.number = 'Center';
+    settings.foot = Math.max(4, settings.foot);
+  }
+  checkSettings(settings);
+  return settings;
 }
 export const isLeft = (s: Settings, n: number) => s.rtl === (n % 2 === 1);
 export function geometry(s: Settings, n = 1) {

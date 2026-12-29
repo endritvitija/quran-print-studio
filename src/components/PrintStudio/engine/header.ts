@@ -1,8 +1,8 @@
 import { borderLabels, BorderLabel } from './borderLayout';
 import type { Row } from './compose';
-import { printedPage, surahName, sectionName } from './labels';
+import { surahCaption, sectionName } from './labels';
 import { canvasMeasure, Measure } from './measure';
-import { geometry, pt, quranBorder, Settings } from './settings';
+import { compact, geometry, pt, quranBorder, Settings } from './settings';
 
 import chapters from '@/data/chapters/ar.json';
 
@@ -16,7 +16,7 @@ interface Run {
   width: number;
 }
 export interface Header {
-  runs: (Run & { x: number; y: number })[];
+  runs: (Run & { x: number; y: number; size: number })[];
   border: BorderLabel[];
   extra: number;
 }
@@ -28,11 +28,7 @@ function pack(
 ) {
   const lines: { runs: Run[]; width: number }[] = [];
   ranges.forEach(([from, to], c) => {
-    const latin = [
-      s.surahNumber ? c : '',
-      s.running && (s.frame !== quranBorder || ranges.size > 1) ? surahName(s, c) : '',
-      s.ayahRange ? span(from, to) : '',
-    ]
+    const latin = [s.surahNumber ? c : '', s.ayahRange ? span(from, to) : '']
       .filter(Boolean)
       .join('  ·  ');
     const group: Run[] = [];
@@ -60,32 +56,47 @@ function rangesFor(rows: Row[]) {
   });
   return ranges;
 }
+// Binding changes the margins, while the two labels stay on their physical sides.
+function sideLabels(
+  rows: Row[],
+  s: Settings,
+  width: number,
+  y: number,
+  measure: Measure,
+): Header['runs'] {
+  const runs: Header['runs'] = [];
+  const add = (text: string, right: boolean) => {
+    const natural = measure(text).width;
+    const size = Math.min(10, (8.5 * width * 0.44) / natural);
+    const w = (natural * size) / 8.5;
+    runs.push({ text, arabic: false, width: w, size, x: right ? width - w / 2 : w / 2, y });
+  };
+  if (s.running) add(surahCaption(s, rows[0].cells[0].word.c), false);
+  if (s.juz) add(sectionName(s, rows), true);
+  return runs;
+}
+
 export function runningHeader(rows: Row[], s: Settings, n: number, measure: Measure): Header {
-  const { width, innerRight } = geometry(s, n);
+  const { width } = geometry(s, n);
+  const y = pt(s.head) * 0.44 + 3;
+  const framed = compact(s) && s.frame === quranBorder;
+  const runs = framed ? [] : sideLabels(rows, s, width, y, measure);
+  const border = framed ? borderLabels(rows, s, n, measure) : [];
+  if (!compact(s) || !(s.surahNumber || s.arabicTitle || s.ayahRange)) {
+    return { runs, border, extra: 0 };
+  }
+  const inset = Math.max(0, ...runs.map((r) => r.width)) + 8;
   const run = (text: string, arabic = false) => ({
     text,
     arabic,
     width: measure(text, arabic).width,
   });
-  const framed = s.frame === quranBorder;
-  const section = !framed && s.juz ? run(sectionName(s, rows)) : null;
-  const page = !framed && s.headerPage ? run(printedPage(s, n)) : null;
-  const inset = Math.max(section?.width || 0, page?.width || 0) + 8;
   const lines = pack(rangesFor(rows), s, width - inset * 2, run);
-  const runs: Header['runs'] = [];
-  const border = framed ? borderLabels(rows, s, n, measure) : [];
-  const y = pt(s.head) * 0.44 + 2.7;
-  if (inset * 2 > width) throw Error('Increase the page width for the header.');
-  const edge = (r: Run | null, right: boolean) => {
-    if (r) runs.push({ ...r, x: right ? width - r.width / 2 : r.width / 2, y });
-  };
-  edge(page, !innerRight);
-  edge(section, innerRight);
   lines.forEach((line, k) => {
     let x = (width - line.width) / 2;
     line.runs.forEach((r, i) => {
       if (i) x += r.arabic && !line.runs[i - 1].arabic ? 8 : 18;
-      runs.push({ ...r, x: x + r.width / 2, y: y + k * 16 });
+      runs.push({ ...r, x: x + r.width / 2, y: y + k * 16, size: r.arabic ? 11 : 8.5 });
       x += r.width;
     });
   });

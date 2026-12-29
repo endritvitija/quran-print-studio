@@ -42,6 +42,7 @@ reference passage. **First six pages** returns to the book. To use your current 
 sizes, select **Layout → Traditional Compact Mushaf** instead.
 
 - [First six physical pages](../exports/print-studio/Traditional-six.pdf)
+- [Plain opening page](../exports/print-studio/Traditional-plain.png)
 - [El-Bekare 2:17–24](../exports/print-studio/Traditional-2-17-24.pdf)
 - [Preview screenshot](../exports/print-studio/Traditional-reference.png)
 - [Measured comparison](../exports/print-studio/Traditional-comparison.png)
@@ -57,9 +58,11 @@ the field to restore its original name. **Starting page number** sets the number
 first page. Generated ranges keep their book numbering. A reflowed selection starts at the chosen
 number. Navigation, binding and range selection still use physical page positions.
 
-The border shows the xhuz at top left, the first surah on the page at top right and the page number
-at the bottom. **Book elements** controls their visibility and the running header. On pages with
-multiple surahs, the header lists each one. The engine reserves extra space if needed.
+The header shows the first surah on the left and the xhuz on the right, including on mirrored pages.
+For example, **Surah El-Bekare** appears opposite **Xhuzi 1**. The page number sits at the bottom.
+Each new surah opens with its name alone and a wider, centered Bismillah where applicable. **Book
+elements** lets you add the Arabic name, surah number and ayah range to the header. For a plain
+page, set **Page frame** and **Separators** to **None** under **Traditional style**.
 
 The preset uses Uthmanic V2 at 17 pt and Source Serif 4 at 8 pt. Arabic header names use Naskh
 because V2 is indexed by Quran word and page. The word index controls alternating colors across

@@ -1,5 +1,5 @@
 import type { Row } from './compose';
-import { printedPage, surahName, sectionName } from './labels';
+import { printedPage, surahCaption, sectionName } from './labels';
 import type { Measure } from './measure';
 import { geometry, pt, Settings } from './settings';
 
@@ -31,8 +31,8 @@ export function borderLabels(rows: Row[], s: Settings, n: number, measure: Measu
     labels.push({ text, x: x * horizontal, y: y + size * 0.34, size });
   };
   const top = -50 * scale;
-  if (s.juz) add(sectionName(s, rows), 186, top, 194, 32);
-  if (s.running) add(surahName(s, rows[0].cells[0].word.c), 614, top, 194, 32);
+  if (s.running) add(surahCaption(s, rows[0].cells[0].word.c), 186, top, 194, 32);
+  if (s.juz) add(sectionName(s, rows), 614, top, 194, 32);
   if (s.headerPage) add(printedPage(s, n), 400, frameHeight + 49 * scale, 70, 31);
   return labels;
 }
