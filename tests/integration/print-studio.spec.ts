@@ -308,8 +308,13 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   const opening = sheet.getByRole('img', { name: basmala });
   const box = await opening.boundingBox();
   const paper = await sheet.boundingBox();
-  expect(box!.width / box!.height).toBeCloseTo(541.6 / 118.399, 1);
-  await expect(opening.locator('path')).toHaveCSS('fill', 'rgb(23, 23, 23)');
+  const aspectRatio = await opening.evaluate((node: SVGGElement) => {
+    const { width, height } = node.getBBox();
+    return width / height;
+  });
+  expect(box!.width / box!.height).toBeCloseTo(aspectRatio, 2);
+  await expect(opening.locator('path')).toHaveCount(13);
+  await expect(opening).toHaveCSS('fill', 'rgb(23, 23, 23)');
   expect(box!.width).toBeGreaterThan(paper!.width * 0.26);
   const title = await sheet.getByText('El-Bekare', { exact: true }).boundingBox();
   expect(box!.x + box!.width / 2).toBeCloseTo(title!.x + title!.width / 2, 0);

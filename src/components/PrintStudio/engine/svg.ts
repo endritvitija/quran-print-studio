@@ -1,4 +1,4 @@
-import bismillah from '../../../../exports/print-studio/Bismillah_Calligraphy6.svg?raw';
+import bismillah from '../../../../exports/print-studio/Bismillah.svg?raw';
 
 import type { Mark } from './drawing';
 import { family, arabicFace } from './measure';
