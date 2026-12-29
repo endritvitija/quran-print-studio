@@ -84,3 +84,6 @@ docs/specs
 
 # Local source bundle without the original repository history
 /exports/quran-print-studio.tar.gz
+
+# Local Arabic–Albanian word-by-word source
+/albanian-wbw.json

@@ -1,11 +1,12 @@
 # Quran Print Studio
 
 Compose and export an Arabic–Albanian word-by-word Quran as a print PDF. The editor runs locally
-with the supplied `albanian-wbw.json`, 604 Uthmanic V2 page fonts and Source Serif 4.
+with a local `albanian-wbw.json`, 604 Uthmanic V2 page fonts and Source Serif 4.
 
 ## Run locally
 
-Use Node.js 18 and Yarn Classic.
+Use Node.js 18 and Yarn Classic. Place your copy of `albanian-wbw.json` in the project root
+alongside `package.json` before starting the editor. Git ignores this file.
 
 ```sh
 yarn install --frozen-lockfile
@@ -25,7 +26,8 @@ starts with six pages. Choose **Generated pages** in the export dialog to print 
 
 ## Development
 
-Run `yarn typecheck`, `yarn lint`, `yarn lint:scss` and `yarn test` for local checks. Run
+Run `yarn typecheck`, `yarn lint`, `yarn lint:scss` and `yarn test` for local checks. Unit tests use
+synthetic words when the local JSON is absent. Browser tests require the real file. Run
 `yarn test:integration` for the Chromium tests, or `PRINT_FULL=1 yarn test:integration` to include a
 complete PDF export.
 
