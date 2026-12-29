@@ -107,10 +107,9 @@ the exact count after changing fonts or platforms.
   IDs and 6,236 verse lengths. Empty fields block rendering. No translation service runs at export.
 - **Uthmanic V2** uses the King Fahad Complex V2 page fonts in WOFF2 format. The visible Arabic
   word, including any pause signs, is drawn with its original `code_v2` and source page. Ayah
-  markers also use these fonts. The
-  [opening Bismillah](../src/components/PrintStudio/engine/bismillah.svg) uses the outlines of the
-  four Uthmanic V2 glyphs from 1:1, shaped together in right-to-left order. It scales proportionally
-  in preview and PDF. Reflow never changes the glyph mapping.
+  markers also use these fonts. Reflow never changes the glyph mapping.
+- The [opening Bismillah](../exports/print-studio/Bismillah_Calligraphy6.svg) uses the same black as
+  the Arabic text and scales proportionally in preview and PDF.
 - The Arabic Unicode string from the JSON remains the accessibility label and the basis for
   comparison. Glyph codes in a V2 PDF are page-specific, so copying or searching Arabic can yield
   presentation codes. Select Naskh for Unicode Arabic typography. The two editions can differ in

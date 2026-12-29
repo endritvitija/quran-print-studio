@@ -1,4 +1,5 @@
-import bismillah from './bismillah.svg?raw';
+import bismillah from '../../../../exports/print-studio/Bismillah_Calligraphy6.svg?raw';
+
 import type { Mark } from './drawing';
 import { family, arabicFace } from './measure';
 import { divider, frame, ink } from './ornament';
@@ -16,13 +17,14 @@ const num = (n: number) => {
 // Both destinations use only these primitives. Never accept client HTML, URLs or styles.
 export default function svg(marks: Mark[], s: Settings, page = 1) {
   const { w, h, width } = geometry(s);
-  let allowFrame = compact(s) && s.frame !== 'None';
+  const classic = compact(s);
+  const black = classic ? ink(s) : '#101010';
+  let allowFrame = classic && s.frame !== 'None';
   const content = marks
     .map(([kind, left, top, value, text, sourcePage, glyph, index]) => {
       const x = num(left);
       const y = num(top);
       const size = num(value);
-      const classic = compact(s);
       let marker = '#222';
       if (classic) marker = s.markerStyle === 'Black' ? '#171717' : '#80602D';
       if (kind === 'bismillah') {
@@ -31,7 +33,7 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
           '<svg ',
           `<svg x="${x - width / 2}" y="${
             y - size / 2
-          }" width="${width}" height="${size}" fill="#171717" `,
+          }" width="${width}" height="${size}" fill="${black}" `,
         );
       }
       if (kind === 'frame') {
@@ -65,7 +67,7 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
         face = `${family(pageFace(sourcePage))}, ${face}`;
       } else if (ar) face = family(kind !== 'ar' ? 'Naskh' : arabicFace(s, text));
       const label = encoded ? ` aria-label="${escapeText(text).replace(/"/g, '&quot;')}"` : '';
-      let fill = kind === 'sq' ? s.color : '#101010';
+      let fill = kind === 'sq' ? s.color : black;
       if (classic) fill = ink(s, index);
       if (kind === 'number' && classic) fill = marker;
       if (kind === 'title') fill = '#80602D';
