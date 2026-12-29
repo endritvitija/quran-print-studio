@@ -1,7 +1,5 @@
 /* eslint-disable react-func/max-lines-per-function */
 // @vitest-environment node
-import fs from 'fs';
-
 import { describe, it, expect, vi } from 'vitest';
 
 import { compose } from './compose';
@@ -10,15 +8,16 @@ import { arabicFace, cachedMeasure, wraps } from './measure';
 import { candidate } from './optimizer';
 import { build, first, hasBismillah, paginate } from './paginate';
 import { defaults, geometry, pt, pixels, checkSettings } from './settings';
-import { readSource, RowData, ref, parseRef, juz } from './source';
+import { readSource, ref, parseRef, juz } from './source';
 import svg from './svg';
+import testRows from './testRows';
 import { validate } from './validate';
 
 import lines from '@/data/print-lines.json';
 import codes from '@/data/print-v2.json';
 import counts from '@/data/print-verse-counts.json';
 
-const raw: RowData[] = JSON.parse(fs.readFileSync('albanian-wbw.json', 'utf8'));
+const raw = testRows();
 const words = readSource(raw, lines, counts, codes);
 const measure = (text: string, ar = false) => ({
   width: text.length * (ar ? 3 : 4),

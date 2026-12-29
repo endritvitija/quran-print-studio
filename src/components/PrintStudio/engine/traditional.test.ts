@@ -1,6 +1,4 @@
 // @vitest-environment node
-import fs from 'fs';
-
 import { it, expect } from 'vitest';
 
 import { draw } from './drawing';
@@ -9,18 +7,14 @@ import { build, first, intro } from './paginate';
 import { traditionalPreset as s, checkSettings, geometry, pt } from './settings';
 import { readSource, ref } from './source';
 import svg from './svg';
+import testRows from './testRows';
 import { validate } from './validate';
 
 import lines from '@/data/print-lines.json';
 import codes from '@/data/print-v2.json';
 import counts from '@/data/print-verse-counts.json';
 
-const words = readSource(
-  JSON.parse(fs.readFileSync('albanian-wbw.json', 'utf8')),
-  lines,
-  counts,
-  codes,
-);
+const words = readSource(testRows(), lines, counts, codes);
 const measure = (text: string, ar = false) => ({
   width: text.length * (ar ? 18 : 4),
   up: ar ? 17 : 7,
