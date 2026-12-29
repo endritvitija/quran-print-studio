@@ -6,7 +6,7 @@ export const surahName = (s: Settings, chapter: number): string =>
   s.surahNames[chapter]?.trim() || title(chapter);
 
 export const surahCaption = (s: Settings, chapter: number): string =>
-  `${chapter} -- ${surahName(s, chapter)}`;
+  `${chapter} — ${surahName(s, chapter)}`;
 
 export const xhuzName = (s: Settings, from: number, to = from): string => {
   const first = s.xhuzNames[from]?.trim();

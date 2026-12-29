@@ -59,7 +59,7 @@ first page. Generated ranges keep their book numbering. A reflowed selection sta
 number. Navigation, binding and range selection still use physical page positions.
 
 The header shows the first surah on the left and the xhuz on the right, including on mirrored pages.
-For example, **1 -- El-Fatiha** appears opposite **Xhuzi 1**. The page number sits at the bottom.
+For example, **1 — El-Fatiha** appears opposite **Xhuzi 1**. The page number sits at the bottom.
 Each new surah opens with its name alone and a centered Bismillah where applicable. **Book
 elements** lets you add Arabic names, surah numbers and ayah ranges in the header center. For a
 plain page, set **Page frame** and **Separators** to **None** under **Traditional style**.
