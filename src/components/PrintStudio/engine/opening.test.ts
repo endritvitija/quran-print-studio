@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { draw } from './drawing';
 import { build, first, Page } from './paginate';
 import { defaults, geometry, Settings, traditionalPreset } from './settings';
 import { readSource, ref, Word } from './source';
@@ -74,4 +75,35 @@ it('keeps continuous flow for standalone selections and when the option is off',
 
 it('reports a row limit that would split the opening passage', async () => {
   await expect(layout({ ...defaults, mode: 'Fixed lines', rows: 1 })).rejects.toThrow(/more rows/);
+});
+
+it.each([defaults, traditionalPreset, { ...defaults, arabic: 'Naskh' }])(
+  'centers each Latin number below its original marker in $mode with $arabic',
+  async (settings) => {
+    const [opening] = await layout(settings);
+    const marks = draw(opening, settings);
+    const captions = marks.filter(([kind]) => kind === 'verse');
+    const markers = marks.filter(([kind]) => kind === 'number');
+    expect(captions).toHaveLength(7);
+    captions.forEach(([, x, y, , text], i) => {
+      expect(text).toBe(`(${i + 1})`);
+      expect(x).toBe(markers[i][1]);
+      expect(y).toBeGreaterThan(markers[i][2]);
+    });
+    const hidden = { ...settings, markers: false };
+    const [plain] = await layout(hidden);
+    expect(draw(plain, hidden).some(([kind]) => kind === 'verse')).toBe(false);
+  },
+);
+
+it('fits a three-digit caption inside its marker column', async () => {
+  const input = book.filter((w) => ref(w) === 2286);
+  const [page] = await layout(defaults, input);
+  const cell = page.rows.at(-1)!.cells.at(-1)!;
+  const caption = cell.caption!;
+  expect(caption.text).toBe('(286)');
+  expect(caption.size).toBeGreaterThan(0);
+  expect((measure(caption.text).width * caption.size) / defaults.translation).toBeLessThan(
+    cell.marker,
+  );
 });

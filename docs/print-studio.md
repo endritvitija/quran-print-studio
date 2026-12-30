@@ -121,7 +121,8 @@ names, surah numbers and ayah ranges in the header center. For a plain page, set
 The preset uses Uthmanic V2 at 17 pt and Source Serif 4 at 8 pt. Arabic header names use Naskh
 because V2 is indexed by Quran word and page. The word index controls alternating colors across
 pages and reflowed selections. The V2 data provides whole-word glyphs and no verified letter-level
-Tajweed colors. The medallion setting retains V2 verse ornaments and adds a small number below.
+Tajweed colors. Every visible ayah marker has a centered Latin number in parentheses, such as
+**(7)**, underneath it in both the preview and PDF.
 
 **Compare layouts** paginates both complete books with matched paper, margins, header and footer
 allowances, fonts and sizes. It also tests row limits of 12 through 15 against automatic fitting.

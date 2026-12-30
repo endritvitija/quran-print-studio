@@ -77,8 +77,22 @@ export function gapPenalty(
   return final ? slack * slack * 9 : 0.19 * (gap - s.preferredGap) ** 2 + excess * excess * 0.75;
 }
 
-export const verseSize = (s: Settings) => Math.min(s.translation, s.size * 0.42);
+const verseSize = (s: Settings) => Math.min(s.translation, s.size * 0.42);
 export function markerWidth(base: number, verse: number, s: Settings, measure: Measure) {
   if (!compact(s) || s.markerStyle !== 'Medallion') return base;
   return Math.max(base, (measure(String(verse)).width * verseSize(s)) / s.translation + 1);
+}
+
+// Keep the original marker column and the first Albanian line's ink bounds.
+// Only the Latin caption scales down for wider numbers such as (286).
+export function verseCaption(verse: number, marker: number, s: Settings, measure: Measure) {
+  const text = `(${verse})`;
+  const ink = measure(text);
+  const scale = Math.min(
+    verseSize(s) / s.translation,
+    (marker - 1) / ink.width,
+    (s.translation * 0.8) / ink.up,
+    (s.translation * 0.22) / ink.down,
+  );
+  return { text, size: s.translation * scale };
 }

@@ -1,7 +1,7 @@
 /* eslint-disable react-func/max-lines-per-function */
 /* eslint-disable no-continue */
 import { block, Block, Measure, Variant } from './measure';
-import { gapPenalty, metrics, fittedMetrics } from './metrics';
+import { gapPenalty, metrics, fittedMetrics, verseCaption } from './metrics';
 import { Settings, compact, separator } from './settings';
 import { Word } from './source';
 
@@ -9,6 +9,7 @@ export interface Cell extends Variant {
   word: Word;
   x: number;
   marker: number;
+  caption?: ReturnType<typeof verseCaption>;
 }
 export interface Row {
   cells: Cell[];
@@ -87,7 +88,8 @@ export function position(
     down = Math.max(down, ink.down);
     const choice = variants.filter((v) => v.lines.length <= depth).pop()!;
     used += choice.width;
-    return { ...choice, word, marker, x: 0 };
+    const caption = marker ? verseCaption(word.v, marker, s, measure) : undefined;
+    return { ...choice, word, marker, caption, x: 0 };
   });
   // Spend spare width on fewer line breaks without increasing row height.
   const spaces = cells.length - 1;

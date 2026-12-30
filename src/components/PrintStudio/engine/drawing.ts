@@ -1,6 +1,5 @@
 /* eslint-disable react-func/max-lines-per-function */
 import { printedPage, surahName } from './labels';
-import { verseSize } from './metrics';
 import { first, heading, hasBismillah, intro, opening, Page, prayer } from './paginate';
 import { compact, separator, geometry, pt, Settings } from './settings';
 import { v2 } from './v2';
@@ -95,8 +94,8 @@ export function draw(page: Page, settings: Settings): Mark[] {
       });
       if (cell.marker) {
         const mx = x + cell.x + cell.marker / 2;
-        if (classic && s.markerStyle === 'Medallion') {
-          marks.push(['verse', mx, top + row.translationY, verseSize(s), String(cell.word.v)]);
+        if (cell.caption) {
+          marks.push(['verse', mx, top + row.translationY, cell.caption.size, cell.caption.text]);
         }
         if (encoded) {
           marks.push([

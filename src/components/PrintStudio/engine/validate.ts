@@ -1,6 +1,6 @@
 /* eslint-disable react-func/max-lines-per-function */
 import { Measure, arabicInk } from './measure';
-import { markerWidth } from './metrics';
+import { markerWidth, verseCaption } from './metrics';
 import { first, intro, Page, separateOpening } from './paginate';
 import { geometry, separator, Settings } from './settings';
 import { floors } from './smart/fit';
@@ -88,6 +88,7 @@ export function validate(
         }
         const { ink, marker: base } = arabicInk(word, s, measure);
         const expectedMarker = base ? markerWidth(base, word.v, s, measure) : 0;
+        const caption = marker ? verseCaption(word.v, marker, s, measure) : undefined;
         let previousBottom = row.baseline + ink.down;
         const fits = lines.every((line, k) => {
           const t = measure(line);
@@ -103,6 +104,8 @@ export function validate(
         if (
           !fits ||
           marker !== expectedMarker ||
+          cell.caption?.text !== caption?.text ||
+          cell.caption?.size !== caption?.size ||
           word.c !== first(row).c ||
           ![x, cell.width, row.y, row.height, row.translationY, row.baseline].every(
             Number.isFinite,
