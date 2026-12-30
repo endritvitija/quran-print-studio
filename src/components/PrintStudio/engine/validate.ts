@@ -1,6 +1,6 @@
 /* eslint-disable react-func/max-lines-per-function */
 import { Measure, arabicInk } from './measure';
-import { first, intro, Page } from './paginate';
+import { first, intro, Page, separateOpening } from './paginate';
 import { geometry, separator, Settings } from './settings';
 import { Word } from './source';
 
@@ -87,6 +87,7 @@ export function validate(
     });
     if (
       used < height * 0.5 &&
+      !(separateOpening(s, words[0]) && n <= 2) &&
       index < pages.length - 1 &&
       s.mode === 'Smart' &&
       s.start === 'Continue'

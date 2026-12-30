@@ -11,6 +11,10 @@ import { Word } from './source';
 export const opening = (w: Word) => w.v === 1 && w.p === 1;
 export const hasBismillah = (w: Word) => opening(w) && w.c !== 1 && w.c !== 9;
 export const first = (r: Row) => r.cells[0].word;
+// Source pages 1 and 2 end at 1:7 and 2:5. Keep those boundaries only for a book
+// starting at 1:1, so a standalone selection of El-Bekare still flows normally.
+export const separateOpening = (s: Settings, start: Word | undefined): boolean =>
+  s.separateOpening && s.mode !== 'Original Mushaf' && start?.id === '1:1:1';
 export const heading = (s: Settings) => Math.max(22, s.size * 1.55);
 export const prayer = (s: Settings) => s.size * 2.15;
 export function intro(s: Settings, w: Word) {
@@ -35,7 +39,15 @@ export const pause = () =>
   });
 export const rowCount = (pages: Page[]) => pages.flatMap((p) => p.rows).length;
 
-function pageBreak(rows: Row[], i: number, s: Settings, height: number, n: number, final: boolean) {
+function pageBreak(
+  rows: Row[],
+  i: number,
+  s: Settings,
+  height: number,
+  n: number,
+  final: boolean,
+  dedicated: boolean,
+) {
   const original = s.mode === 'Original Mushaf';
   const fixed = s.mode === 'Fixed lines';
   const limit = fixed || (compact(s) && !s.autoRows) ? s.rows : Infinity;
@@ -47,13 +59,14 @@ function pageBreak(rows: Row[], i: number, s: Settings, height: number, n: numbe
     const w = first(row);
     if (
       j > i &&
-      ((original && w.page !== start.page) || (!original && opening(w) && s.start !== 'Continue'))
+      (((original || dedicated) && w.page !== start.page) ||
+        (!original && opening(w) && s.start !== 'Continue'))
     ) {
       break;
     }
     const need = row.height + intro(s, w) + (j === i ? 0 : s.space + separator(s));
     if (used + need > height) {
-      if (j === i || original || (fixed && s.strict)) {
+      if (j === i || original || dedicated || (fixed && s.strict)) {
         throw Error(
           `Page ${n} at ${w.id} needs ${Math.ceil(
             used + need - height,
@@ -64,6 +77,14 @@ function pageBreak(rows: Row[], i: number, s: Settings, height: number, n: numbe
     }
     used += need;
     j += 1;
+  }
+  if (dedicated) {
+    if (j < rows.length && first(rows[j]).page === start.page) {
+      throw Error(
+        `Opening page ${n} needs more rows. Increase the row limit or disable separate opening pages.`,
+      );
+    }
+    return j;
   }
   if (!original && !(fixed && s.strict) && j - i > 2 && j < rows.length) {
     const last = first(rows[j - 1]);
@@ -88,10 +109,13 @@ export function paginate(
 ) {
   const { height } = geometry(s);
   const pages: Page[] = [];
+  const separate = separateOpening(s, rows.length ? first(rows[0]) : undefined);
   let i = 0;
   while (i < rows.length && pages.length < max) {
     const w = first(rows[i]);
+    const dedicated = separate && w.page <= 2;
     if (
+      !dedicated &&
       s.mode !== 'Original Mushaf' &&
       opening(w) &&
       ['Right page', 'Left page'].includes(s.start) &&
@@ -101,14 +125,14 @@ export function paginate(
       if (pages.length >= max) break;
     }
     const n = pages.length + 1;
-    let j = pageBreak(rows, i, s, height, n, final);
+    let j = pageBreak(rows, i, s, height, n, final, dedicated);
     let header: Header | undefined;
     if (meter) {
       header = runningHeader(rows.slice(i, j), s, n, meter);
       let reserved = 0;
       while (header.extra > reserved) {
         reserved = header.extra;
-        j = pageBreak(rows, i, s, height - reserved, n, final);
+        j = pageBreak(rows, i, s, height - reserved, n, final, dedicated);
         header = runningHeader(rows.slice(i, j), s, n, meter);
       }
     }
@@ -121,7 +145,12 @@ export function paginate(
     });
     const stretch =
       batch.length > 1 ? Math.min(s.space * 0.45, (height - used) / (batch.length - 1)) : 0;
-    if (used > height * 0.78) {
+    if (dedicated) {
+      const offset = (height - used) / 2;
+      placed.forEach((row) => {
+        Object.assign(row, { y: row.y + offset });
+      });
+    } else if (used > height * 0.78) {
       placed.forEach((r, k) => {
         Object.assign(r, { y: r.y + k * stretch });
       });
@@ -145,6 +174,7 @@ export async function build(
   meter: Measure | undefined = undefined,
 ) {
   const { width } = geometry(s);
+  const separate = separateOpening(s, words[0]);
   const rows: Row[] = [];
   let i = 0;
   let lastYield = Date.now();
@@ -153,10 +183,12 @@ export async function build(
     signal.throwIfAborted();
     const w = words[i];
     const original = s.mode === 'Original Mushaf';
+    const dedicated = separate && w.page <= 2;
     let end = i + 1;
     while (
       end < words.length &&
       words[end].c === w.c &&
+      (!dedicated || words[end].page === w.page) &&
       (original ? w.page === words[end].page && w.line === words[end].line : end - i < 240)
     ) {
       end += 1;

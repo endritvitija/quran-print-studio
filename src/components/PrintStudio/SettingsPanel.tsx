@@ -339,7 +339,15 @@ export default function SettingsPanel({ store }: { store: Store }) {
               the exact count to check compatibility or optimize to fit within your limits.
             </p>
           ) : (
-            field('start', 'Surah start')
+            <>
+              {field('start', 'Surah start')}
+              {field('separateOpening', 'Separate opening pages')}
+              {s.separateOpening && (
+                <p>
+                  When starting at 1:1, page 1 contains El-Fatiha and page 2 contains El-Bekare 1–5.
+                </p>
+              )}
+            </>
           )}
         </>,
       )}

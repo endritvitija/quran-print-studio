@@ -37,6 +37,15 @@ Open [the studio](http://localhost:3000/) in Chromium. The same editor is availa
    compresses PDF objects. Print at actual size with extra browser/printer scaling disabled. When
    bleed is enabled the trim box specifies the finished book size.
 
+## Opening pages
+
+**Layout → Separate opening pages** is on by default. When the book starts at 1:1, the first page
+contains El-Fatiha and the second contains El-Bekare 1–5. Both passages are centered vertically.
+Normal layout resumes at 2:6 on page 3. Side-specific surah starts apply after these pages.
+
+Turn the option off for continuous flow. Selections starting later than 1:1 keep their usual layout.
+Original Mushaf already uses these page boundaries and keeps its source lines.
+
 ## Traditional Compact Mushaf
 
 Choose **B5 — Traditional Word-by-Word** in the preset menu. **El-Bekare · 2:17–24** opens the

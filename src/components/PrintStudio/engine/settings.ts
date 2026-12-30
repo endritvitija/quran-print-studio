@@ -28,7 +28,8 @@ export const pageDefaults = (format: Format) => {
 };
 export const traditional = 'Traditional Compact Mushaf';
 export const quranBorder = 'Quran border';
-export const labelDefaults = {
+const bookDefaults = {
+  separateOpening: true,
   surahNames: {} as Record<number, string>,
   xhuzNames: {} as Record<number, string>,
   firstPage: 1,
@@ -60,7 +61,7 @@ export const compactStyle = {
   gap: pt(0.7),
 };
 export const defaults = {
-  ...labelDefaults,
+  ...bookDefaults,
   ...traditionalFields,
   ...pageDefaults('ISO B5'),
   landscape: false,
@@ -285,7 +286,11 @@ export function checkSettings(s: Settings): void {
   }
 }
 export function upgradeSettings(value: Settings): Settings {
-  const settings = { ...labelDefaults, ...traditionalFields, ...value };
+  const settings = {
+    ...bookDefaults,
+    ...traditionalFields,
+    ...value,
+  };
   if (['Traditional geometric', 'Floral border'].includes(settings.frame)) {
     settings.frame = traditionalFields.frame;
     if (compact(settings) && settings.number === 'Center') {
