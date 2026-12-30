@@ -73,7 +73,7 @@ first page. Generated ranges keep their book numbering. A reflowed selection sta
 number. Navigation, binding and range selection still use physical page positions.
 
 The header lists each surah on the page once, in reading order on the left. The xhuz stays on the
-right, including on mirrored pages. For example, **112 — El-Ihlas · 113 — El-Felek · 114 — En-Nas**
+right, including on mirrored pages. For example, **112. El-Ihlas — 113. El-Felek — 114. En-Nas**
 appears opposite **Xhuzi 30**. Long lists wrap between names. The page number sits at the bottom.
 The plain layout reserves an extra 2 mm below the running labels and 2 mm above the footer number
 when shown. Labels embedded in the Quran border keep their original positions. Each new surah opens
