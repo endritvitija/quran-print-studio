@@ -43,6 +43,9 @@ Open [the studio](http://localhost:3000/) in Chromium. The same editor is availa
 contains El-Fatiha and the second contains El-Bekare 1–5. Both passages are centered vertically.
 Normal layout resumes at 2:6 on page 3. Side-specific surah starts apply after these pages.
 
+**Smart** alignment centers the last line of every surah and each separate opening page. The Arabic
+words, translations and ayah marker stay together, even when several surahs share a page.
+
 Turn the option off for continuous flow. Selections starting later than 1:1 keep their usual layout.
 Original Mushaf already uses these page boundaries and keeps its source lines.
 

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { build, first, Page } from './paginate';
-import { defaults, Settings, traditionalPreset } from './settings';
+import { defaults, geometry, Settings, traditionalPreset } from './settings';
 import { readSource, ref, Word } from './source';
 import testRows from './testRows';
 import { validate } from './validate';
@@ -10,7 +10,8 @@ import lines from '@/data/print-lines.json';
 import codes from '@/data/print-v2.json';
 import counts from '@/data/print-verse-counts.json';
 
-const words = readSource(testRows(), lines, counts, codes).slice(0, 300);
+const book = readSource(testRows(), lines, counts, codes);
+const words = book.slice(0, 300);
 const measure = (text: string) => ({ width: text.length * 4, up: 8, down: 2 });
 const layout = (s: Settings, input = words) =>
   build(input, s, measure, new AbortController().signal, () => undefined);
@@ -28,6 +29,38 @@ it.each([defaults, traditionalPreset, { ...defaults, mode: 'Fixed lines', start:
     expect(report.warnings.some((warning) => warning.n <= 2)).toBe(false);
   },
 );
+
+it('centers all 114 surah endings, including consecutive surahs on the same page', async () => {
+  const settings = { ...traditionalPreset, separateOpening: false };
+  const { width } = geometry(settings);
+  const pages = await layout(settings, book);
+  const rows = pages.flatMap((page) => page.rows);
+  const endings = rows.filter((row, i) => first(row).c !== rows[i + 1]?.cells[0].word.c);
+  expect(endings).toHaveLength(114);
+  endings.forEach(({ cells }) => {
+    const left = cells[cells.length - 1];
+    expect(left.word.end).toBe(true);
+    expect(left.x).toBeCloseTo(width - cells[0].x - cells[0].width);
+  });
+  expect(validate(pages, book, settings, measure, true).count).toBe(book.length);
+});
+
+it('centers just the last line of each opening page with Smart alignment', async () => {
+  const settings = { ...defaults, maxGap: defaults.minGap };
+  const { width } = geometry(settings);
+  const smart = await layout(settings);
+  const right = await layout({ ...settings, justify: 'Right' });
+  smart.slice(0, 2).forEach(({ rows }, i) => {
+    expect(rows.slice(0, -1)).toEqual(right[i].rows.slice(0, -1));
+    const last = rows[rows.length - 1];
+    const leftSpace = last.cells[last.cells.length - 1].x;
+    const rightSpace = width - last.cells[0].x - last.cells[0].width;
+    expect(leftSpace).toBeGreaterThan(0);
+    expect(rightSpace).toBeCloseTo(leftSpace);
+    expect(right[i].rows[rows.length - 1].cells.at(-1)!.x).toBeCloseTo(2 * leftSpace);
+  });
+  expect(smart.slice(2)).toEqual(right.slice(2));
+});
 
 it('keeps continuous flow for standalone selections and when the option is off', async () => {
   const [selected] = await layout(

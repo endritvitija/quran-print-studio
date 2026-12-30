@@ -6,7 +6,7 @@ import { compose, Row } from './compose';
 import { Header, runningHeader } from './header';
 import { Measure } from './measure';
 import { geometry, isLeft, Settings, compact, separator } from './settings';
-import { Word } from './source';
+import { names, Word } from './source';
 
 export const opening = (w: Word) => w.v === 1 && w.p === 1;
 export const hasBismillah = (w: Word) => opening(w) && w.c !== 1 && w.c !== 9;
@@ -38,6 +38,16 @@ export const pause = () =>
     setTimeout(resolve, 0);
   });
 export const rowCount = (pages: Page[]) => pages.flatMap((p) => p.rows).length;
+
+function centerClosingLine(row: Row, width: number, endsOpeningPage: boolean): Row {
+  const last = row.cells[row.cells.length - 1];
+  const { word } = last;
+  if (!endsOpeningPage && !(word.end && word.v === names[word.c - 1].versesCount)) return row;
+
+  // Layout comparisons reuse placed rows, so measure from the current left edge.
+  const shift = (width - row.used) / 2 - last.x;
+  return { ...row, cells: row.cells.map((cell) => ({ ...cell, x: cell.x + shift })) };
+}
 
 function pageBreak(
   rows: Row[],
@@ -107,7 +117,7 @@ export function paginate(
   final = true,
   meter: Measure | undefined = undefined,
 ) {
-  const { height } = geometry(s);
+  const { width, height } = geometry(s);
   const pages: Page[] = [];
   const separate = separateOpening(s, rows.length ? first(rows[0]) : undefined);
   let i = 0;
@@ -141,7 +151,9 @@ export function paginate(
     const placed = batch.map((row, k) => {
       const y = used + intro(s, first(row)) + (k === 0 ? 0 : s.space + separator(s));
       used = y + row.height;
-      return { ...row, y };
+      const endsOpeningPage = dedicated && k === batch.length - 1;
+      const aligned = s.justify === 'Smart' ? centerClosingLine(row, width, endsOpeningPage) : row;
+      return { ...aligned, y };
     });
     const stretch =
       batch.length > 1 ? Math.min(s.space * 0.45, (height - used) / (batch.length - 1)) : 0;
