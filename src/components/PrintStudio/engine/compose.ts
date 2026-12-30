@@ -71,7 +71,7 @@ function prefer(blocks: Block[], i: number, s: Settings, width: number, cost: nu
   }
   return best;
 }
-function position(
+export function position(
   blocks: Block[],
   depth: number,
   s: Settings,
@@ -130,6 +130,10 @@ function position(
 }
 export function compose(words: Word[], s: Settings, width: number, measure: Measure): Row[] {
   const blocks = words.map((w) => block(w, s, measure, width));
+  return composeBlocks(blocks, s, width, measure);
+}
+
+export function composeBlocks(blocks: Block[], s: Settings, width: number, meter: Measure): Row[] {
   const cost = Array(blocks.length + 1).fill(0);
   const breaks: Break[] = [];
   for (let i = blocks.length - 1; i >= 0; i -= 1) {
@@ -141,10 +145,10 @@ export function compose(words: Word[], s: Settings, width: number, measure: Meas
     const { next, depth } = breaks[i];
     if (next <= i) {
       throw Error(
-        `Mushaf page ${words[i].page}, line ${words[i].line} (${words[i].id}) is too wide. Try automatic fitting or a wider page.`,
+        `Mushaf page ${blocks[i].word.page}, line ${blocks[i].word.line} (${blocks[i].word.id}) is too wide. Try automatic fitting or a wider page.`,
       );
     }
-    result.push(position(blocks.slice(i, next), depth, s, width, measure, next === blocks.length));
+    result.push(position(blocks.slice(i, next), depth, s, width, meter, next === blocks.length));
     i = next;
   }
   return result;

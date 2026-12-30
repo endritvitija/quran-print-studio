@@ -31,6 +31,7 @@ export interface Page {
   used: number;
   blank: boolean;
   header?: Header;
+  spacing?: PageSpacing;
 }
 export type Progress = (message: string) => void;
 export const pause = () =>
@@ -110,6 +111,40 @@ function pageBreak(
   }
   return j;
 }
+export type PageSpacing = Pick<Settings, 'space' | 'minGap' | 'gap' | 'surahSpace'>;
+
+export function placePage(
+  batch: Row[],
+  s: Settings,
+  n: number,
+  header?: Header,
+  dedicated = false,
+): Page {
+  const { width, height } = geometry(s);
+  let used = header?.extra ?? 0;
+  const placed = batch.map((row, k) => {
+    const y = used + intro(s, first(row)) + (k === 0 ? 0 : s.space + separator(s));
+    used = y + row.height;
+    const endsOpeningPage = dedicated && k === batch.length - 1;
+    const aligned = s.justify === 'Smart' ? centerClosingLine(row, width, endsOpeningPage) : row;
+    return { ...aligned, y };
+  });
+  const stretch =
+    batch.length > 1 ? Math.min(s.space * 0.45, (height - used) / (batch.length - 1)) : 0;
+  if (dedicated) {
+    const offset = (height - used) / 2;
+    placed.forEach((row) => {
+      Object.assign(row, { y: row.y + offset });
+    });
+  } else if (used > height * 0.78) {
+    placed.forEach((r, k) => {
+      Object.assign(r, { y: r.y + k * stretch });
+    });
+    used += stretch * (batch.length - 1);
+  }
+  return { n, rows: placed, used, blank: false, header };
+}
+
 export function paginate(
   rows: Row[],
   s: Settings,
@@ -117,7 +152,7 @@ export function paginate(
   final = true,
   meter: Measure | undefined = undefined,
 ) {
-  const { width, height } = geometry(s);
+  const { height } = geometry(s);
   const pages: Page[] = [];
   const separate = separateOpening(s, rows.length ? first(rows[0]) : undefined);
   let i = 0;
@@ -146,29 +181,7 @@ export function paginate(
         header = runningHeader(rows.slice(i, j), s, n, meter);
       }
     }
-    const batch = rows.slice(i, j);
-    let used = header?.extra ?? 0;
-    const placed = batch.map((row, k) => {
-      const y = used + intro(s, first(row)) + (k === 0 ? 0 : s.space + separator(s));
-      used = y + row.height;
-      const endsOpeningPage = dedicated && k === batch.length - 1;
-      const aligned = s.justify === 'Smart' ? centerClosingLine(row, width, endsOpeningPage) : row;
-      return { ...aligned, y };
-    });
-    const stretch =
-      batch.length > 1 ? Math.min(s.space * 0.45, (height - used) / (batch.length - 1)) : 0;
-    if (dedicated) {
-      const offset = (height - used) / 2;
-      placed.forEach((row) => {
-        Object.assign(row, { y: row.y + offset });
-      });
-    } else if (used > height * 0.78) {
-      placed.forEach((r, k) => {
-        Object.assign(r, { y: r.y + k * stretch });
-      });
-      used += stretch * (batch.length - 1);
-    }
-    pages.push({ n, rows: placed, used, blank: false, header });
+    pages.push(placePage(rows.slice(i, j), s, n, header, dedicated));
     i = j;
   }
   return pages;

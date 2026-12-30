@@ -36,6 +36,7 @@ import {
   checkSettings,
 } from './engine/settings';
 import Numeric from './Numeric';
+import SmartPagination from './SmartPagination';
 import css from './Studio.module.scss';
 import { download, Store } from './usePresets';
 
@@ -372,6 +373,7 @@ export default function SettingsPanel({ store }: { store: Store }) {
           {!classic && field('border', 'Fine border')}
         </>,
       )}
+      {group(SlidersHorizontal, 'Smart Pagination', <SmartPagination store={store} />)}
       {group(
         SlidersHorizontal,
         'Optimization',

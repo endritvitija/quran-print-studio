@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/naming-convention -- Format and typeface names are display strings. */
 /* eslint-disable max-lines */
+import { checkSmart, DEFAULT_SMART_PAGINATION, modes } from './smartSettings';
 import { v2 } from './v2';
 
 export const formats = {
@@ -29,6 +30,7 @@ export const pageDefaults = (format: Format) => {
 export const traditional = 'Traditional Compact Mushaf';
 export const quranBorder = 'Quran border';
 const bookDefaults = {
+  pagination: DEFAULT_SMART_PAGINATION,
   separateOpening: true,
   surahNames: {} as Record<number, string>,
   xhuzNames: {} as Record<number, string>,
@@ -255,6 +257,7 @@ function checkNames(names: Record<number, string>, count: number) {
 }
 function checkPreset(s: Settings): void {
   checkFields(s);
+  checkSmart(s.pagination);
   checkNames(s.surahNames, 114);
   checkNames(s.xhuzNames, 30);
   if (!Number.isInteger(s.firstPage)) {
@@ -290,7 +293,14 @@ export function upgradeSettings(value: Settings): Settings {
     ...bookDefaults,
     ...traditionalFields,
     ...value,
+    pagination: {
+      ...DEFAULT_SMART_PAGINATION,
+      ...value.pagination,
+      weights: { ...DEFAULT_SMART_PAGINATION.weights, ...value.pagination?.weights },
+    },
   };
+  const { pagination } = settings;
+  if (pagination.mode !== 'custom') pagination.maxPageIncreasePercent = modes[pagination.mode];
   if (['Traditional geometric', 'Floral border'].includes(settings.frame)) {
     settings.frame = traditionalFields.frame;
     if (compact(settings) && settings.number === 'Center') {

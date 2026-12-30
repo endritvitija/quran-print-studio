@@ -77,7 +77,9 @@ export default function useJob(s: Settings, scope: Scope) {
           setApprox(n);
           if (!n) return 'Preview only · estimate unavailable';
         }
-        return result.exact ? 'Layout checked' : 'Preview checked';
+        return result.exact && (all || selected || scope.end)
+          ? 'Layout checked'
+          : 'Preview checked';
       }),
     [s, scope, run],
   );

@@ -6,6 +6,7 @@ import { headerMeter } from './header';
 import { canvasMeasure, loadFonts } from './measure';
 import { build, first, Page, Progress } from './paginate';
 import { checkSettings, geometry, Settings } from './settings';
+import { active, balance, PaginationReport } from './smart';
 import { Selection, total, Word } from './source';
 import { loadPages, v2 } from './v2';
 import { validate } from './validate';
@@ -20,6 +21,7 @@ export interface Book {
   exact: boolean;
   settings: Settings;
   selection: Selection;
+  pagination?: PaginationReport;
   report: ReturnType<typeof validate>;
 }
 export function stats(pages: Page[], s: Settings) {
@@ -40,25 +42,23 @@ async function layout(words: Word[], s: Settings, job: Job, limit = Infinity, co
   const encoded = s.arabic === v2;
   if (encoded) await loadPages(words, job.signal, job.progress);
   const measure = canvasMeasure(s);
-  const pages = await build(
-    words,
-    s,
-    measure,
-    job.signal,
-    job.progress,
-    limit,
-    complete,
-    headerMeter(s),
-  );
+  const meter = headerMeter(s);
+  const baseline = await build(words, s, measure, job.signal, job.progress, limit, complete, meter);
+  const solution =
+    complete && !Number.isFinite(limit) && active(s)
+      ? await balance(baseline, words, s, measure, meter, job)
+      : undefined;
+  const pages = solution?.pages ?? baseline;
   const exact =
     complete &&
     pages[pages.length - 1]?.rows.slice(-1)[0]?.cells.slice(-1)[0]?.word.index ===
       words[words.length - 1].index;
-  const report = validate(pages, words, s, measure, complete && !Number.isFinite(limit));
+  const report =
+    solution?.report ?? validate(pages, words, s, measure, complete && !Number.isFinite(limit));
   pages.forEach((p) => {
     if (!p.blank && p.rows.some((r) => first(r).v === 1)) draw(p, s);
   });
-  return { pages, exact, report };
+  return { pages, exact, report, pagination: solution?.pagination };
 }
 export async function calculate(
   s: Settings,
@@ -72,10 +72,12 @@ export async function calculate(
   if (cached && (cached.exact || cached.pages.length >= limit)) return cached;
   job.progress('Loading fonts…');
   await loadFonts(s);
-  let minimum = Number.isFinite(limit) ? 3000 : Infinity;
+  // A global page budget and stable preview/export boundaries require the entire selection.
+  const requested = active(s) ? Infinity : limit;
+  let minimum = Number.isFinite(requested) ? 3000 : Infinity;
   while (!job.signal.aborted) {
     const { words, complete } = await fetchWords(selection, job.signal, job.progress, minimum);
-    const result = await layout(words, s, job, complete ? limit : limit + 1, complete);
+    const result = await layout(words, s, job, complete ? requested : requested + 1, complete);
     if (complete || result.pages.length > limit) {
       const book = { ...result, selection, settings: s };
       if (!complete) {

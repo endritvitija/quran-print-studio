@@ -21,6 +21,7 @@ import LayoutReport from './Comparison';
 import { stats } from './engine/book';
 import { fontCss } from './engine/measure';
 import { compact, geometry } from './engine/settings';
+import PaginationStats from './PaginationStats';
 import Preview from './Preview';
 import ScopeForm, { initial, scopeLabel } from './Scope';
 import SettingsPanel from './SettingsPanel';
@@ -86,7 +87,7 @@ export default function Studio() {
   if (exact) count = `${exact} pages · exact`;
 
   const issues =
-    report?.warnings.filter((v) => v.n >= scope.start && (!until || v.n <= until)) || [];
+    report?.warnings.filter((v) => v.n >= scope.start && (!scope.end || v.n <= scope.end)) || [];
   const validation = checked ? `Fonts ready · ${issues.length} warnings` : 'Validation';
   return (
     <div className={css.studio} dir="ltr">
@@ -268,6 +269,7 @@ export default function Studio() {
         {modal === 'Book statistics' && summary && book && (
           <div className={css.info}>
             <strong>Complete Quran · {count}</strong>
+            {book.pagination && <PaginationStats report={book.pagination} />}
             <p>
               {book.exact ? 'Measured selection' : 'Preview averages'} · {book.pages.length} pages
             </p>
@@ -301,6 +303,7 @@ export default function Studio() {
               {error ? 1 : 0} errors · {issues.length} warnings
             </strong>
             {error && <p>{error}</p>}
+            {book?.pagination && <PaginationStats report={book.pagination} />}
             {book && (
               <p>
                 {report?.count.toLocaleString()} words checked in the{' '}
@@ -316,9 +319,11 @@ export default function Studio() {
             {issues.map((issue) => (
               <button
                 type="button"
-                key={issue.n}
+                key={issue.n + issue.message}
                 onClick={() => {
-                  go(issue.n - scope.start);
+                  if (!full && !inRange && !scope.end && issue.n > scope.limit) {
+                    setScope({ ...scope, start: issue.n, end: issue.n });
+                  } else go(issue.n - scope.start);
                   close();
                 }}
               >

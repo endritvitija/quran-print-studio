@@ -3,27 +3,31 @@
 /* eslint-disable no-restricted-syntax -- Ordered windows require early exit. */
 /* eslint-disable no-await-in-loop -- Process one batch at a time for cancellation and bounded memory. */
 import { calculate, estimate, Job } from './book';
-import { Settings, checkSettings } from './settings';
+import { Settings, checkSettings, pt } from './settings';
 import { range } from './source';
 
 const lower = (value: number, floor: number, t: number) => value - Math.max(0, value - floor) * t;
 export function candidate(s: Settings, t: number): Settings {
   const next = { ...s };
+  const locks = s.pagination.enabled ? s.pagination : undefined;
+  const minimum = (v: number, mm?: number) => Math.max(v, pt(mm ?? 0));
   if (!s.lockWrap) next.wrap = Math.max(s.wrap, 90);
   if (!s.lockSpace) {
-    next.minGap = lower(s.minGap, s.minWord, t);
-    next.space = lower(s.space, s.minSpace, t);
+    next.minGap = lower(s.minGap, minimum(s.minWord, locks?.minWordGap), t);
+    next.space = lower(s.space, minimum(s.minSpace, locks?.minRowGap), t);
   }
-  if (!s.lockGap) next.gap = lower(s.gap, 1, t);
-  if (!s.lockSurah) next.surahSpace = lower(s.surahSpace, 2, t);
-  if (s.allowMargins && !s.lockMargins) {
+  if (!s.lockGap) next.gap = lower(s.gap, minimum(1, locks?.minTranslationGap), t);
+  if (!s.lockSurah) next.surahSpace = lower(s.surahSpace, minimum(2, locks?.minSurahGap), t);
+  if (s.allowMargins && !s.lockMargins && !locks?.lockMargins) {
     (['top', 'bottom', 'inner', 'outer'] as const).forEach((k) => {
       next[k] = lower(s[k], s.minMargin, t);
     });
   }
   if (s.allowFonts) {
-    if (!s.lockArabic) next.size = lower(s.size, s.minSize, t);
-    if (!s.lockLatin) next.translation = lower(s.translation, s.minTranslation, t);
+    if (!s.lockArabic && !locks?.lockArabicFontSize) next.size = lower(s.size, s.minSize, t);
+    if (!s.lockLatin && !locks?.lockTranslationFontSize) {
+      next.translation = lower(s.translation, s.minTranslation, t);
+    }
   }
   return next;
 }

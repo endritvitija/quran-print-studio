@@ -36,7 +36,7 @@ export function fittedMetrics(
 ) {
   const depth = Math.max(...cells.map((c) => c.lines.length));
   const initial = metrics(s, up, down, depth);
-  if (!compact(s)) return initial;
+
   let ascent = s.translation * 0.8;
   let descent = s.translation * 0.22;
   cells.forEach((c) =>
@@ -47,6 +47,15 @@ export function fittedMetrics(
     }),
   );
   const advance = Math.max(initial.advance, ascent + descent + 0.25);
+  if (!compact(s)) {
+    const translationY = Math.max(initial.translationY, initial.baseline + down + s.gap + ascent);
+    return {
+      ...initial,
+      advance,
+      translationY,
+      height: Math.max(initial.height, translationY + advance * (depth - 1) + descent + 0.3),
+    };
+  }
   const translationY = initial.translationY - s.translation * 0.85 + ascent;
   return {
     baseline: initial.baseline,

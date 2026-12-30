@@ -212,6 +212,9 @@
   .check {
     grid-column: 1/-1;
   }
+  .smartField {
+    align-self: end;
+  }
   .check {
     flex-direction: row;
     align-items: center;

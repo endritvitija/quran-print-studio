@@ -424,3 +424,32 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   await page.getByLabel('Separate opening pages').uncheck();
   await expect(sheet.getByText('1. El-Fatiha — 2. El-Bekare')).toBeVisible();
 });
+
+test('smart pagination controls, limits and validation reflect the active preset', async ({
+  page,
+}) => {
+  await page.locator('summary').filter({ hasText: 'Smart Pagination' }).click();
+  const mode = page.getByLabel('Optimization Mode', { exact: true });
+  const limit = page.getByRole('spinbutton', { name: 'Maximum Page Increase' });
+  const enabled = page.getByLabel('Enable Smart Pagination');
+  await expect(enabled).toBeChecked();
+  await expect(mode).toHaveValue('balanced');
+  await expect(limit).toHaveValue('2');
+  await mode.selectOption('strict');
+  await expect(limit).toHaveValue('0');
+  await mode.selectOption('readability');
+  await expect(limit).toHaveValue('5');
+  await limit.fill('3');
+  await expect(mode).toHaveValue('custom');
+  await enabled.uncheck();
+  await expect(page.getByRole('status')).toHaveText('Preview checked');
+  await page.getByRole('button', { name: 'Reset to Recommended Settings' }).click();
+  await expect(enabled).toBeChecked();
+  await expect(mode).toHaveValue('balanced');
+  await expect(page.getByRole('status')).toHaveText('Preview checked');
+  await page.getByRole('button', { name: /Fonts ready/ }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(/Baseline \d+ pages · Final \d+ · Limit \d+/);
+  await expect(dialog).toContainText('Split ayahs');
+  await expect(dialog).toContainText('0 errors');
+});

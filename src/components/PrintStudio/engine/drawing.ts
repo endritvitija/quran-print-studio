@@ -18,7 +18,8 @@ export type Mark = [
 ];
 const digits = (v: number) => String(v).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 export const basmala = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
-export function draw(page: Page, s: Settings): Mark[] {
+export function draw(page: Page, settings: Settings): Mark[] {
+  const s = page.spacing ? { ...settings, ...page.spacing } : settings;
   const { x, y, width, w, h, bleed, innerRight, headerTop, frameHeight } = geometry(s, page.n);
   const center = x + width / 2;
   const marks: Mark[] = [];

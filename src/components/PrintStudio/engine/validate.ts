@@ -1,7 +1,9 @@
 /* eslint-disable react-func/max-lines-per-function */
 import { Measure, arabicInk } from './measure';
+import { markerWidth } from './metrics';
 import { first, intro, Page, separateOpening } from './paginate';
 import { geometry, separator, Settings } from './settings';
+import { floors } from './smart/fit';
 import { Word } from './source';
 
 export interface Issue {
@@ -12,15 +14,34 @@ export interface Issue {
 export function validate(
   pages: Page[],
   words: Word[],
-  s: Settings,
+  settings: Settings,
   measure: Measure,
   complete: boolean,
 ) {
   const warnings: Issue[] = [];
-  const { height, width } = geometry(s);
+  const { height, width } = geometry(settings);
+  const minimum = floors(settings);
   let i = 0;
   pages.forEach(({ n, rows, blank, used }, index) => {
-    if (n !== index + 1 || (!rows.length && !blank) || used > height + 0.01) {
+    const { spacing } = pages[index];
+    if (spacing) {
+      (Object.keys(minimum) as (keyof typeof minimum)[]).forEach((key) => {
+        if (
+          !Number.isFinite(spacing[key]) ||
+          spacing[key] < minimum[key] - 0.001 ||
+          spacing[key] > settings[key] + 0.001
+        ) {
+          throw Error(`Unsafe spacing on page ${n}.`);
+        }
+      });
+    }
+    const s = spacing ? { ...settings, ...spacing } : settings;
+    if (
+      !Number.isFinite(used) ||
+      n !== index + 1 ||
+      (!rows.length && !blank) ||
+      used > height + 0.01
+    ) {
       throw Error(`Invalid page ${n}. Check page height or spacing.`);
     }
     if (blank) {
@@ -49,6 +70,12 @@ export function validate(
           !src ||
           src.id !== word.id ||
           src.index !== word.index ||
+          src.c !== word.c ||
+          src.v !== word.v ||
+          src.p !== word.p ||
+          src.end !== word.end ||
+          src.page !== word.page ||
+          src.sq !== word.sq ||
           src.ar !== word.ar ||
           src.glyph !== word.glyph ||
           src.markerGlyph !== word.markerGlyph ||
@@ -59,7 +86,8 @@ export function validate(
         ) {
           throw Error(`Content mismatch on page ${n} at ${src?.id || id}. Verify source mapping.`);
         }
-        const { ink } = arabicInk(word, s, measure);
+        const { ink, marker: base } = arabicInk(word, s, measure);
+        const expectedMarker = base ? markerWidth(base, word.v, s, measure) : 0;
         let previousBottom = row.baseline + ink.down;
         const fits = lines.every((line, k) => {
           const t = measure(line);
@@ -67,11 +95,18 @@ export function validate(
           const gap = baseline - t.up - previousBottom;
           previousBottom = baseline + t.down;
           return (
-            t.width <= cell.width - marker && gap >= -0.01 && baseline + t.down <= row.height + 0.1
+            t.width <= cell.width - marker &&
+            gap >= (k ? 0 : s.gap) - 0.01 &&
+            baseline + t.down <= row.height + 0.1
           );
         });
         if (
           !fits ||
+          marker !== expectedMarker ||
+          word.c !== first(row).c ||
+          ![x, cell.width, row.y, row.height, row.translationY, row.baseline].every(
+            Number.isFinite,
+          ) ||
           ink.width > cell.width - marker ||
           ink.up > row.baseline ||
           x < -0.01 ||

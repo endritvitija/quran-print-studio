@@ -37,6 +37,43 @@ Open [the studio](http://localhost:3000/) in Chromium. The same editor is availa
    compresses PDF objects. Print at actual size with extra browser/printer scaling disabled. When
    bleed is enabled the trim box specifies the finished book size.
 
+## Smart Pagination
+
+Open **Smart Pagination** in the sidebar. The default **Balanced** mode allows a 2% increase.
+**Strict** keeps the original page count or fewer. **Readability** favors complete ayahs more
+strongly and allows up to 5%. Editing **Maximum Page Increase** selects **Custom**. The limit rounds
+down to whole pages. For example, a 49-page selection has no extra pages in Balanced mode.
+
+The studio first lays out the complete selection with your existing settings and checks the source
+and page geometry. It measures each ayah and complete surah, then compares nearby page breaks in
+overlapping windows. It can rewrap Albanian at spaces, move whole word pairs, and reduce gaps
+uniformly across a page. It first tries to preserve the page count, ranks larger improvements across
+the book, then checks whether it can recover a page. Original Mushaf and strict Fixed lines keep
+their prescribed layout. Intentional openings, blanks and binding sides stay in place.
+
+- The first six or twelve pages come from the same complete layout as the PDF. The initial load
+  takes longer because it measures the entire book. **Calculate exact page count** opens the full
+  layout. Turn off **Enable Smart Pagination** for the original preview and pagination workflow.
+- **Advanced** sets how many rows and pages to reconsider and the preferred continuation length. The
+  search starts with five nearby rows and can retry unresolved breaks with up to ten. The
+  short-surah threshold measures the fraction of one usable page including the opening.
+- With **Smart** alignment, the final pass balances neighboring rows within each surah on a page. It
+  favors complete short ayahs and avoids a lone word at either side of a line break when space
+  permits. It keeps page boundaries fixed. The split counts in **Validation** refer to page breaks.
+- When only one or two rows of a continuing surah fit below its heading, **Adaptive Horizontal
+  Spacing** distributes the word pairs across the text width. These gaps can exceed the usual
+  maximum. Lock spacing to keep the normal limit. Surah closing lines remain centered.
+- Adaptive spacing limits use millimeters. If a preferred gap is already smaller, it stays at its
+  configured size. Existing spacing and wrapping locks take precedence. Page breaks never change
+  type size, margins or paper size. The font and margin locks also apply to **Optimize layout**.
+- **Book statistics** and **Validation** compare the baseline and final pages, split ayahs,
+  short-surah splits and orphan rows. Page fill includes dedicated openings and the last page.
+  Select a warning to inspect a continuation. A long ayah may still need multiple pages.
+- Preset JSON includes the settings under `pagination`. Its `weights` object holds scoring costs,
+  four ascending ayah height thresholds ending at 1, and five ayah split penalties. These costs
+  cannot override content validation or the page limit. **Reset to Recommended Settings** resets
+  only the pagination section.
+
 ## Opening pages
 
 **Layout → Separate opening pages** is on by default. When the book starts at 1:1, the first page
@@ -89,8 +126,9 @@ Tajweed colors. The medallion setting retains V2 verse ornaments and adds a smal
 **Compare layouts** paginates both complete books with matched paper, margins, header and footer
 allowances, fonts and sizes. It also tests row limits of 12 through 15 against automatic fitting.
 The recommendation weighs page count, unused height and variation in rows per page. A limit that no
-page can reach is excluded. These measurements use ISO B5 with 15 mm inner, 9 mm outer and 10 mm top
-and bottom margins, a 7 mm header and no footer or extra gutter.
+page can reach is excluded. The historical comparison below predates Smart Pagination. It used ISO
+B5 with 15 mm inner, 9 mm outer and 10 mm top and bottom margins, a 7 mm header and no footer or
+extra gutter.
 
 | Layout      | Words per row | Rows per page | Words per page | Height used | Estimated pages | Exact pages |
 | ----------- | ------------: | ------------: | -------------: | ----------: | --------------: | ----------: |
@@ -99,17 +137,18 @@ and bottom margins, a 7 mm header and no footer or extra gutter.
 
 ## Measured starting points
 
-These counts predate the extra header and footer spacing. Recalculate the exact count before export.
-The following counts came from the bundled Playwright Chromium with Uthmanic V2 and Source Serif 4.
-All four use Smart layout, right-to-left binding, a 2 mm gutter, a 6 mm header and a 7 mm footer.
-Margin order is top, bottom, inner, outer.
+The bundled Playwright Chromium produced these full-book results with the default Balanced
+pagination settings. Each run checked 77,429 Arabic and Albanian pairs and 6,236 ayah markers. The
+numbers compare the same preset before and after Smart Pagination. Font rendering on other platforms
+can change the results.
 
-| Preset               | Arabic / Albanian | Margins in mm  | Exact pages |
-| -------------------- | ----------------- | -------------- | ----------: |
-| B5 — Book Edition    | 16 / 8.5 pt       | 12, 14, 16, 10 |         784 |
-| A4 — Balanced        | 18 / 9 pt         | 15, 15, 18, 12 |         642 |
-| A4 — Large Print     | 22 / 11 pt        | 15, 15, 18, 12 |         959 |
-| B5 — Compact Edition | 15 / 8 pt         | 12, 14, 16, 10 |         659 |
+| Preset                        |     Pages | Split ayahs | Orphan rows | Short surah splits |
+| ----------------------------- | --------: | ----------: | ----------: | -----------------: |
+| B5 — Book Edition             | 799 → 799 |    645 → 13 |     384 → 0 |              2 → 0 |
+| B5 — Traditional Word-by-Word | 589 → 589 |    512 → 16 |     336 → 0 |              0 → 0 |
+| A4 — Balanced                 | 653 → 653 |     532 → 4 |     344 → 0 |              1 → 0 |
+| A4 — Large Print              | 977 → 977 |    826 → 26 |     529 → 0 |              0 → 0 |
+| B5 — Compact Edition          | 673 → 673 |    535 → 21 |     361 → 0 |              0 → 0 |
 
 Fixed lines caps the number of rows. Strict mode reports an error when the requested rows exceed the
 available height. End-of-content and forced surah breaks can produce shorter pages. Original Mushaf
