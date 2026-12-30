@@ -31,6 +31,52 @@ async function exportPdf(page: Page, mode: string) {
   return doc;
 }
 
+test('facing pages put the wider margins at the spine in both binding directions', async ({
+  page,
+}) => {
+  await page.getByTitle('Facing').click();
+  await expect(page.locator('article')).toHaveAttribute('aria-label', 'Book page 1');
+  await page.getByTitle('Show guides').click();
+  await page.getByRole('checkbox', { name: 'Margins', exact: true }).check();
+  await page.getByTitle('Show guides').click();
+  const checkSpread = async (leftPage: number, rightPage: number) => {
+    await page.getByTitle('Next page').click();
+    await expect(page.locator('article')).toHaveCount(2);
+    const sheets = await page.locator('article').evaluateAll((articles) =>
+      articles.map((article) => {
+        const box = article.getBoundingClientRect();
+        const guide = article.querySelector(':scope > svg > rect')!.getBoundingClientRect();
+        return {
+          name: article.getAttribute('aria-label'),
+          x: box.x,
+          left: guide.left - box.left,
+          right: box.right - guide.right,
+        };
+      }),
+    );
+    const [left, right] = sheets.sort((a, b) => a.x - b.x);
+    expect(left.name).toBe(`Book page ${leftPage}`);
+    expect(right.name).toBe(`Book page ${rightPage}`);
+    expect(left.right).toBeGreaterThan(left.left);
+    expect(right.left).toBeGreaterThan(right.right);
+    await page.getByTitle('Previous page').click();
+    await expect(page.locator('article')).toHaveAttribute('aria-label', 'Book page 1');
+  };
+  await checkSpread(3, 2);
+  await page.getByLabel('Binding', { exact: true }).selectOption('Left to right');
+  await expect(page.getByRole('status')).toHaveText('Preview checked');
+  await checkSpread(2, 3);
+});
+
+test('equal binding and outer margins block export until corrected', async ({ page }) => {
+  await page.locator('summary').filter({ hasText: 'Margins' }).click();
+  await page.getByLabel('Outer', { exact: true }).fill('18');
+  await expect(page.locator('div[role="alert"]')).toContainText('inner margin');
+  await expect(page.getByTitle('Export PDF')).toBeDisabled();
+  await page.getByLabel('Binding gutter').fill('3');
+  await expect(page.getByTitle('Export PDF')).toBeEnabled();
+});
+
 test('book settings open one section at a time and preserve edits', async ({ page }) => {
   const openSections = page.locator('aside details[open] summary');
   const margins = page.locator('summary').filter({ hasText: 'Margins' });
@@ -201,7 +247,11 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
   await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
   await page.getByLabel('Zoom', { exact: true }).selectOption('Actual size');
   const sheet = page.locator('article');
-  await expect(sheet.locator('text[fill="#51351f"]')).toHaveText(['1 — El-Fatiha', 'Xhuzi 1', '1']);
+  await expect(sheet.locator('text[fill="#51351f"]')).toHaveText([
+    '1 — El-Fatiha · 2 — El-Bekare',
+    'Xhuzi 1',
+    '1',
+  ]);
   await expect(sheet.getByText('El-Bekare', { exact: true })).toBeVisible();
   await expect(sheet.getByText('البقرة')).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveText('Preview checked');
@@ -258,15 +308,15 @@ test('Quran border names and starting number persist and reach the PDF renderer'
   const sheet = page.locator('article');
   const labels = sheet.locator('text[fill="#51351f"]');
   await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
-  await expect(labels).toHaveText(['1 — El-Fatiha', 'Xhuzi 1', '1']);
+  await expect(labels).toHaveText(['1 — El-Fatiha · 2 — El-Bekare', 'Xhuzi 1', '1']);
   await page.getByText('Book labels', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Surah', exact: true }).selectOption('2');
   await page.getByRole('textbox', { name: 'Surah name' }).fill('Bekare');
   await page.getByRole('textbox', { name: 'Xhuz name' }).fill('Pjesa I');
   await page.getByRole('spinbutton', { name: 'Starting page number' }).fill('101');
-  await expect(labels).toHaveText(['1 — El-Fatiha', 'Pjesa I', '101']);
+  await expect(labels).toHaveText(['1 — El-Fatiha · 2 — Bekare', 'Pjesa I', '101']);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(labels).toHaveText(['1 — El-Fatiha', 'Pjesa I', '101']);
+  await expect(labels).toHaveText(['1 — El-Fatiha · 2 — Bekare', 'Pjesa I', '101']);
   await page.getByTitle('Next page').click();
   await expect(labels).toHaveText(['2 — Bekare', 'Pjesa I', '102']);
   await page.getByText('Book labels', { exact: true }).click();
@@ -287,6 +337,40 @@ test('Quran border names and starting number persist and reach the PDF renderer'
   await expect(labels).toHaveText(['2 — Bekare', 'Xhuzi 1', '200']);
 });
 
+test('the last three surahs share a running header in preview and PDF', async ({ page }, info) => {
+  await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
+  await page.getByTitle('Preview range').click();
+  await page.getByRole('dialog').locator('select').first().selectOption('Surah range');
+  await page.getByLabel('First surah').selectOption('112');
+  await page.getByLabel('Last surah').selectOption('114');
+  await page.getByText('Update preview').click();
+  const sheet = page.locator('article');
+  const caption = '112 — El-Ihlas · 113 — El-Felek · 114 — En-Nas';
+  const border = sheet.locator('text[fill="#51351f"]');
+  await expect(sheet.getByText('Xhuzi 30')).toBeVisible();
+  expect((await border.allTextContents()).slice(0, -2).join(' · ')).toBe(caption);
+  await sheet.screenshot({ path: info.outputPath('three-bordered.png') });
+  await page.getByText('Traditional style', { exact: true }).click();
+  await page.getByLabel('Page frame').selectOption('None');
+  await expect(border).toHaveCount(0);
+  const left = sheet.getByText(caption, { exact: true });
+  await expect(left).toBeVisible();
+  const box = await left.boundingBox();
+  const right = await sheet.getByText('Xhuzi 30').boundingBox();
+  expect(box!.x + box!.width).toBeLessThan(right!.x);
+  await sheet.screenshot({ path: info.outputPath('three-plain.png') });
+  const render = page.waitForRequest('**/api/print-studio/pdf');
+  const pdf = await exportPdf(page, 'Ayah range');
+  const [marks]: Mark[][] = (await render).postDataJSON().pages;
+  expect(
+    marks
+      .filter(([kind]) => kind === 'label')
+      .slice(0, 2)
+      .map((m) => m[4]),
+  ).toEqual([caption, 'Xhuzi 30']);
+  expect(pdf.getPageCount()).toBe(1);
+});
+
 test('plain headers stay on the same sides and surah openings have no rules', async ({
   page,
 }, info) => {
@@ -297,7 +381,7 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   await page.getByLabel('Separators').selectOption('None');
   await page.getByLabel('Zoom', { exact: true }).selectOption('Actual size');
   const sheet = page.locator('article');
-  await expect(sheet.getByText('1 — El-Fatiha')).toBeVisible();
+  await expect(sheet.getByText('1 — El-Fatiha · 2 — El-Bekare', { exact: true })).toBeVisible();
   await expect(sheet.locator('div > svg > path')).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveText('Preview checked');
   await expect(sheet.getByText('El-Bekare', { exact: true })).toBeVisible();
@@ -316,7 +400,7 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   const title = await sheet.getByText('El-Bekare', { exact: true }).boundingBox();
   expect(box!.x + box!.width / 2).toBeCloseTo(title!.x + title!.width / 2, 0);
   expect(box!.y).toBeGreaterThan(title!.y + title!.height);
-  const firstLeft = sheet.getByText('1 — El-Fatiha');
+  const firstLeft = sheet.getByText('1 — El-Fatiha · 2 — El-Bekare', { exact: true });
   const firstRight = sheet.getByText('Xhuzi 1');
   expect((await firstLeft.boundingBox())!.x).toBeLessThan((await firstRight.boundingBox())!.x);
   await sheet.screenshot({ path: info.outputPath('opening.png') });

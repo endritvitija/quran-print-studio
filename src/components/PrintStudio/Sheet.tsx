@@ -2,14 +2,14 @@ import { memo } from 'react';
 
 import { draw } from './engine/drawing';
 import { Page } from './engine/paginate';
-import { Settings, geometry, pixels, pt } from './engine/settings';
+import { Settings, geometry, pixels } from './engine/settings';
 import svg from './engine/svg';
 import css from './Studio.module.scss';
 
 const Sheet = memo(
   ({ page, s, scale, guides }: { page: Page; s: Settings; scale: number; guides: string[] }) => {
     const box = geometry(s, page.n);
-    const { w, h, x, y, width, height, bleed } = box;
+    const { w, h, x, y, width, height, headerTop, frameHeight } = box;
     return (
       <article
         aria-label={`Book page ${page.n}`}
@@ -26,7 +26,7 @@ const Sheet = memo(
           aria-hidden="true"
         >
           {guides.includes('Margins') && (
-            <rect x={x} y={bleed + pt(s.top)} width={width} height={height + pt(s.head + s.foot)} />
+            <rect x={x} y={headerTop} width={width} height={frameHeight} />
           )}
           {guides.includes('Content') && (
             <rect x={x} y={y} width={width} height={height} stroke="#895c27" />

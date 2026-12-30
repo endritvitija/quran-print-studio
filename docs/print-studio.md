@@ -22,7 +22,9 @@ Open [the studio](http://localhost:3000/) in Chromium. The same editor is availa
 2. Set paper, typography and spacing in the sidebar. Type uses points. Traditional spacing uses the
    document unit. Other layouts use points for spacing. Line heights are multipliers. A
    side-specific opening may insert an intentional blank. The extra binding gutter is inside the
-   trim and outside the text area.
+   trim and outside the text area. The inner margin plus the gutter must exceed the outer margin.
+   With mirrored margins enabled, **Facing** shows page 1 alone, then pages 2 and 3 together with
+   the wider margins at the spine.
 3. Use **Optimize layout** for a comparison. It tries a bounded set of alternatives. Typeface sizes
    and margins can only decrease with permission. Smart estimates sample nine sections including
    long verses and short surahs. Target mode paginates the candidates fully. Counts are estimates
@@ -58,11 +60,14 @@ the field to restore its original name. **Starting page number** sets the number
 first page. Generated ranges keep their book numbering. A reflowed selection starts at the chosen
 number. Navigation, binding and range selection still use physical page positions.
 
-The header shows the first surah on the left and the xhuz on the right, including on mirrored pages.
-For example, **1 — El-Fatiha** appears opposite **Xhuzi 1**. The page number sits at the bottom.
-Each new surah opens with its name alone and a centered Bismillah where applicable. **Book
-elements** lets you add Arabic names, surah numbers and ayah ranges in the header center. For a
-plain page, set **Page frame** and **Separators** to **None** under **Traditional style**.
+The header lists each surah on the page once, in reading order on the left. The xhuz stays on the
+right, including on mirrored pages. For example, **112 — El-Ihlas · 113 — El-Felek · 114 — En-Nas**
+appears opposite **Xhuzi 30**. Long lists wrap between names. The page number sits at the bottom.
+The plain layout reserves an extra 2 mm below the running labels and 2 mm above the footer number
+when shown. Labels embedded in the Quran border keep their original positions. Each new surah opens
+with its name alone and a centered Bismillah where applicable. **Book elements** lets you add Arabic
+names, surah numbers and ayah ranges in the header center. For a plain page, set **Page frame** and
+**Separators** to **None** under **Traditional style**.
 
 The preset uses Uthmanic V2 at 17 pt and Source Serif 4 at 8 pt. Arabic header names use Naskh
 because V2 is indexed by Quran word and page. The word index controls alternating colors across
@@ -82,6 +87,7 @@ and bottom margins, a 7 mm header and no footer or extra gutter.
 
 ## Measured starting points
 
+These counts predate the extra header and footer spacing. Recalculate the exact count before export.
 The following counts came from the bundled Playwright Chromium with Uthmanic V2 and Source Serif 4.
 All four use Smart layout, right-to-left binding, a 2 mm gutter, a 6 mm header and a 7 mm footer.
 Margin order is top, bottom, inner, outer.

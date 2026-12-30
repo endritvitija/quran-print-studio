@@ -1,5 +1,4 @@
-import type { Row } from './compose';
-import { printedPage, surahCaption, sectionName } from './labels';
+import { captionLines, printedPage } from './labels';
 import type { Measure } from './measure';
 import { geometry, pt, Settings } from './settings';
 
@@ -19,9 +18,14 @@ export interface BorderLabel {
   size: number;
 }
 
-export function borderLabels(rows: Row[], s: Settings, n: number, measure: Measure): BorderLabel[] {
-  const { width, height } = geometry(s, n);
-  const frameHeight = height + pt(s.head + s.foot);
+export function borderLabels(
+  captions: string[],
+  section: string,
+  s: Settings,
+  n: number,
+  measure: Measure,
+): BorderLabel[] {
+  const { width, frameHeight } = geometry(s, n);
   const scale = borderScale(s, width, frameHeight);
   const labels: BorderLabel[] = [];
   const horizontal = width / innerWidth;
@@ -31,8 +35,14 @@ export function borderLabels(rows: Row[], s: Settings, n: number, measure: Measu
     labels.push({ text, x: x * horizontal, y: y + size * 0.34, size });
   };
   const top = -50 * scale;
-  if (s.running) add(surahCaption(s, rows[0].cells[0].word.c), 186, top, 194, 32);
-  if (s.juz) add(sectionName(s, rows), 614, top, 194, 32);
+  // Fit the list inside the fixed cartouche without moving the artwork.
+  const lines = captionLines(captions, (194 * horizontal * 8.5) / (24 * scale), measure);
+  const step = 54 / Math.max(1, lines.length);
+  lines.forEach((text, i) => {
+    const center = top + (i - (lines.length - 1) / 2) * step * scale;
+    add(text, 186, center, 194, Math.min(32, step * 0.85));
+  });
+  if (section) add(section, 614, top, 194, 32);
   if (s.headerPage) add(printedPage(s, n), 400, frameHeight + 49 * scale, 70, 31);
   return labels;
 }

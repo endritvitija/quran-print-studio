@@ -1,4 +1,5 @@
 import type { Row } from './compose';
+import type { Measure } from './measure';
 import type { Settings } from './settings';
 import { title, juz } from './source';
 
@@ -7,6 +8,21 @@ export const surahName = (s: Settings, chapter: number): string =>
 
 export const surahCaption = (s: Settings, chapter: number): string =>
   `${chapter} — ${surahName(s, chapter)}`;
+
+// Keep each number and name together, including when a custom name needs its own line.
+export function captionLines(captions: string[], available: number, measure: Measure): string[] {
+  const lines: string[] = [];
+  captions.forEach((caption) => {
+    const previous = lines[lines.length - 1];
+    const combined = `${previous} · ${caption}`;
+    if (previous && combined.length <= 200 && measure(combined).width <= available) {
+      lines[lines.length - 1] = combined;
+    } else {
+      lines.push(caption);
+    }
+  });
+  return lines;
+}
 
 export const xhuzName = (s: Settings, from: number, to = from): string => {
   const first = s.xhuzNames[from]?.trim();

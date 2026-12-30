@@ -78,11 +78,13 @@ export default function Preview({
     set(Math.max(0.2, Math.min(3, scale + delta)));
     setFit('Manual');
   };
-  const spread = facing ? i - (i % 2) : i;
-  const start = scroll ? Math.max(0, i - 2) : spread;
-  const batch = facing ? 2 : 1;
-  const shown = pages.slice(start, start + (scroll ? Math.ceil(size[1] / step) + 5 : batch));
   const number = pages[i]?.n ?? 1;
+  // Physical spreads are 2–3, 4–5, etc. A range can start on the second page of a spread.
+  const spread = facing ? i - (number % 2) : i;
+  const start = scroll ? Math.max(0, i - 2) : Math.max(0, spread);
+  const batch = facing ? 2 : 1;
+  const end = scroll ? start + Math.ceil(size[1] / step) + 5 : spread + batch;
+  const shown = pages.slice(start, end);
   return (
     <main className={css.preview}>
       <div className={css.controls}>

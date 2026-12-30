@@ -1,6 +1,6 @@
 import { borderLabels, BorderLabel } from './borderLayout';
 import type { Row } from './compose';
-import { surahCaption, sectionName } from './labels';
+import { captionLines, surahCaption, sectionName } from './labels';
 import { canvasMeasure, Measure } from './measure';
 import { compact, geometry, pt, quranBorder, Settings } from './settings';
 
@@ -58,47 +58,64 @@ function rangesFor(rows: Row[]) {
 }
 // Binding changes the margins, while the two labels stay on their physical sides.
 function sideLabels(
-  rows: Row[],
-  s: Settings,
+  captions: string[],
+  section: string,
   width: number,
   y: number,
   measure: Measure,
 ): Header['runs'] {
-  const runs: Header['runs'] = [];
-  const add = (text: string, right: boolean) => {
+  const label = (text: string, available: number, right: boolean, line = 0) => {
     const natural = measure(text).width;
-    const size = Math.min(10, (8.5 * width * 0.44) / natural);
+    const size = Math.min(10, (8.5 * available) / natural);
     const w = (natural * size) / 8.5;
-    runs.push({ text, arabic: false, width: w, size, x: right ? width - w / 2 : w / 2, y });
+    return {
+      text,
+      arabic: false,
+      width: w,
+      size,
+      x: right ? width - w / 2 : w / 2,
+      y: y + line * 16,
+    };
   };
-  if (s.running) add(surahCaption(s, rows[0].cells[0].word.c), false);
-  if (s.juz) add(sectionName(s, rows), true);
+  const right = section ? label(section, width * 0.44, true) : undefined;
+  const available = right ? width - right.width - Math.min(12, width * 0.12) : width;
+  const runs = captionLines(captions, available, measure).map((text, line) =>
+    label(text, available, false, line),
+  );
+  if (right) runs.push(right);
   return runs;
 }
 
 export function runningHeader(rows: Row[], s: Settings, n: number, measure: Measure): Header {
   const { width } = geometry(s, n);
   const y = pt(s.head) * 0.44 + 3;
+  const ranges = rangesFor(rows);
+  const captions = s.running ? Array.from(ranges.keys(), (c) => surahCaption(s, c)) : [];
+  const section = s.juz ? sectionName(s, rows) : '';
   const framed = compact(s) && s.frame === quranBorder;
-  const runs = framed ? [] : sideLabels(rows, s, width, y, measure);
-  const border = framed ? borderLabels(rows, s, n, measure) : [];
+  const runs = framed ? [] : sideLabels(captions, section, width, y, measure);
+  const border = framed ? borderLabels(captions, section, s, n, measure) : [];
+  const extra = Math.max(0, ...runs.map((r) => r.y - y));
   if (!compact(s) || !(s.surahNumber || s.arabicTitle || s.ayahRange)) {
-    return { runs, border, extra: 0 };
+    return { runs, border, extra };
   }
+  // Give optional details their own line if a wide caption occupies the center.
   const inset = Math.max(0, ...runs.map((r) => r.width)) + 8;
+  const below = inset > width / 3;
+  const offset = below ? extra + 16 : 0;
   const run = (text: string, arabic = false) => ({
     text,
     arabic,
     width: measure(text, arabic).width,
   });
-  const lines = pack(rangesFor(rows), s, width - inset * 2, run);
+  const lines = pack(ranges, s, below ? width : width - inset * 2, run);
   lines.forEach((line, k) => {
     let x = (width - line.width) / 2;
     line.runs.forEach((r, i) => {
       if (i) x += r.arabic && !line.runs[i - 1].arabic ? 8 : 18;
-      runs.push({ ...r, x: x + r.width / 2, y: y + k * 16, size: r.arabic ? 11 : 8.5 });
+      runs.push({ ...r, x: x + r.width / 2, y: y + offset + k * 16, size: r.arabic ? 11 : 8.5 });
       x += r.width;
     });
   });
-  return { runs, border, extra: Math.max(0, lines.length - 1) * 16 };
+  return { runs, border, extra: Math.max(extra, offset + (lines.length - 1) * 16) };
 }

@@ -252,7 +252,7 @@ function checkNames(names: Record<number, string>, count: number) {
     throw Error('Invalid printed names. Check the book labels.');
   }
 }
-export function checkSettings(s: Settings) {
+function checkPreset(s: Settings): void {
   checkFields(s);
   checkNames(s.surahNames, 114);
   checkNames(s.xhuzNames, 30);
@@ -278,6 +278,12 @@ export function checkSettings(s: Settings) {
     throw Error('The border needs 4 mm of margin on each side.');
   }
 }
+export function checkSettings(s: Settings): void {
+  checkPreset(s);
+  if (s.inner + s.gutter <= s.outer) {
+    throw Error('The inner margin plus the binding gutter must be wider than the outer margin.');
+  }
+}
 export function upgradeSettings(value: Settings): Settings {
   const settings = { ...labelDefaults, ...traditionalFields, ...value };
   if (['Traditional geometric', 'Floral border'].includes(settings.frame)) {
@@ -292,21 +298,39 @@ export function upgradeSettings(value: Settings): Settings {
     settings.number = 'Center';
     settings.foot = Math.max(4, settings.foot);
   }
-  checkSettings(settings);
+  // Keep older presets editable even when their binding margins need adjustment.
+  checkPreset(settings);
   return settings;
 }
 export const isLeft = (s: Settings, n: number) => s.rtl === (n % 2 === 1);
+const labelGap = 2; // mm between the running labels and the text block
 export function geometry(s: Settings, n = 1) {
   const w = pt(s.landscape ? s.height : s.width);
   const h = pt(s.landscape ? s.width : s.height);
   const bleed = pt(s.bleed);
   const innerRight = s.duplex ? isLeft(s, n) : s.rtl;
   const x = bleed + pt(innerRight ? s.outer : s.inner + s.gutter);
-  const y = bleed + pt(s.top + s.head);
+  const borderHeader = compact(s) && s.frame === quranBorder;
+  const headerGap = !borderHeader && (s.running || s.juz) ? labelGap : 0;
+  const footerGap = s.number === 'Off' ? 0 : labelGap;
+  const headerTop = bleed + pt(s.top);
+  const frameHeight = h - pt(s.top + s.bottom);
+  const y = headerTop + pt(s.head + headerGap);
   const width = w - pt(s.inner + s.outer + s.gutter);
-  const height = h - pt(s.top + s.bottom + s.head + s.foot);
+  const height = frameHeight - pt(s.head + headerGap + s.foot + footerGap);
   if (width < 30 || height < 30) {
     throw Error('The margins leave too little room. Reduce the margins or enlarge the paper.');
   }
-  return { w: w + 2 * bleed, h: h + 2 * bleed, bleed, x, y, width, height, innerRight };
+  return {
+    w: w + 2 * bleed,
+    h: h + 2 * bleed,
+    bleed,
+    x,
+    y,
+    width,
+    height,
+    innerRight,
+    headerTop,
+    frameHeight,
+  };
 }

@@ -19,15 +19,14 @@ export type Mark = [
 const digits = (v: number) => String(v).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 export const basmala = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 export function draw(page: Page, s: Settings): Mark[] {
-  const { x, y, width, w, h, bleed, innerRight } = geometry(s, page.n);
+  const { x, y, width, w, h, bleed, innerRight, headerTop, frameHeight } = geometry(s, page.n);
   const center = x + width / 2;
   const marks: Mark[] = [];
   const encoded = s.arabic === v2;
   if (page.blank) return marks;
   const classic = compact(s);
-  const headerTop = y - pt(s.head);
   if (classic && s.frame !== 'None') {
-    marks.push(['frame', x, headerTop, width, String(h - 2 * bleed - pt(s.top + s.bottom))]);
+    marks.push(['frame', x, headerTop, width, String(frameHeight)]);
   } else if (!classic && s.border) {
     const b = bleed + pt(2.2);
     marks.push(['box', b, b, w - b * 2, String(h - b * 2)]);

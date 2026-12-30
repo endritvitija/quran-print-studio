@@ -103,6 +103,7 @@ const samples = [
   [107001, 114006],
 ];
 export async function estimate(s: Settings, job: Job) {
+  checkSettings(s);
   if (s.mode === 'Original Mushaf') return 604;
   await loadFonts(s);
   let count = 0;
