@@ -62,14 +62,16 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
       if (kind === 'surah') {
         const chapter = sourcePage ?? 0;
         const name = surahGlyph(chapter);
-        // One text anchor centers the two scripts as a single heading.
+        // Only the transliteration has separate letters. Each Arabic name is one glyph.
         return `<text x="${x}" y="${y}" direction="ltr" fill="${black}" font-family="${family(
           s.latin,
-        )}" font-weight="600" font-size="${size}"><tspan>${escapeText(text)}</tspan><tspan dx="${
-          size * 0.45
-        }" dy="${size * 0.14}" font-family="${family('SurahNames')}" font-weight="400" font-size="${
-          size * 1.5
-        }" role="img" aria-label="${arabicSurahName(chapter)}">${name}</tspan></text>`;
+        )}" font-weight="600" font-size="${size}"><tspan letter-spacing="0.045em">${escapeText(
+          text,
+        )}</tspan><tspan dx="${size * 0.75}" dy="${size * 0.16}" font-family="${family(
+          'SurahNames',
+        )}" font-weight="400" font-size="${size * 1.7}" role="img" aria-label="${arabicSurahName(
+          chapter,
+        )}">${name}</tspan></text>`;
       }
       const ar = kind === 'ar' || kind === 'number' || kind === 'title';
       const encoded = ar && kind !== 'title' && s.arabic === v2;
