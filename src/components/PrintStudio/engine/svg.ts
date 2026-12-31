@@ -63,16 +63,15 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
       if (kind === 'surah') {
         const chapter = sourcePage ?? 0;
         const name = surahGlyph(chapter);
-        const { arabicSize, advance, dy } = surahCalligraphy(chapter, size);
-        return `<text x="${x}" y="${y}" direction="ltr" fill="${black}" font-family="${family(
+        const { arabicSize, dy, overhang } = surahCalligraphy(chapter, size, s.size);
+        const center = num(x - overhang / 2);
+        return `<text x="${center}" y="${y}" direction="ltr" fill="${black}" font-family="${family(
           s.latin,
         )}" font-weight="600" font-size="${size}"><tspan>${escapeText(text)}</tspan><tspan dx="${
           size * 0.45
         }" dy="${num(dy)}" font-family="${family(
           'SurahNames',
-        )}" font-weight="400" font-size="${arabicSize}" textLength="${num(
-          advance,
-        )}" lengthAdjust="spacingAndGlyphs" role="img" aria-label="${arabicSurahName(
+        )}" font-weight="400" font-size="${arabicSize}" role="img" aria-label="${arabicSurahName(
           chapter,
         )}">${name}</tspan></text>`;
       }

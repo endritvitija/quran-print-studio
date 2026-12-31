@@ -39,10 +39,8 @@ it('renders all 114 Arabic heading glyphs in chapter order', async () => {
   );
   const chapters = Array.from({ length: 114 }, (unused, i) => i + 1);
   expect(headings.map((m) => m[5])).toEqual(chapters);
-  const glyphs = svg(headings, defaults).match(/[\uE001-\uE114]/gu);
-  expect(glyphs?.map((glyph) => glyph.codePointAt(0)!.toString(16))).toEqual(
-    chapters.map((chapter) => `e${String(chapter).padStart(3, '0')}`),
-  );
+  const glyphs = svg(headings, defaults).match(/[\uE001-\uE072]/gu);
+  expect(glyphs).toEqual(chapters.map((chapter) => String.fromCodePoint(0xe000 + chapter)));
 });
 
 it('centers all 114 surah endings, including consecutive surahs on the same page', async () => {

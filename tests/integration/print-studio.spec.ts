@@ -446,9 +446,9 @@ test('the last three surahs share a running header in preview and PDF', async ({
   await expect(sheet.getByText('Xhuzi 30')).toBeVisible();
   expect((await border.allTextContents()).slice(0, -2).join(' — ')).toBe(caption);
   await expect(sheet.locator('tspan[font-family="StudioSurahNames"]')).toHaveText([
-    '\uE112',
-    '\uE113',
-    '\uE114',
+    '\uE070',
+    '\uE071',
+    '\uE072',
   ]);
   await sheet.screenshot({ path: info.outputPath('three-bordered.png') });
   await page.getByText('Traditional style', { exact: true }).click();

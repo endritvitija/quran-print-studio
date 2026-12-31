@@ -9,12 +9,12 @@ const arabicNames = Object.values(chapters);
 export const arabicSurahName = (chapter: number): string =>
   arabicNames[chapter - 1].transliteratedName;
 
-// The font encodes decimal chapter digits in the hex code point (10 → U+E010, 114 → U+E114).
+// surah-name-v4 maps s001 through s114 consecutively from U+E001 to U+E072.
 export function surahGlyph(chapter: number): string {
   if (!Number.isInteger(chapter) || chapter < 1 || chapter > 114) {
     throw Error('Invalid surah number.');
   }
-  return String.fromCodePoint(0xe000 + Number.parseInt(String(chapter), 16));
+  return String.fromCodePoint(0xe000 + chapter);
 }
 
 export const surahName = (s: Settings, chapter: number): string =>

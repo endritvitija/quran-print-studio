@@ -20,7 +20,7 @@ import {
 
 import LayoutReport from './Comparison';
 import { stats } from './engine/book';
-import { fontCss } from './engine/measure';
+import { fontCss, fonts } from './engine/measure';
 import { compact, geometry, units } from './engine/settings';
 import { GuideContext, useGuideEditor } from './guides/editor';
 import PaginationStats from './PaginationStats';
@@ -111,7 +111,7 @@ export default function Studio() {
   const validation = checked ? `Fonts ready · ${issues.length} warnings` : 'Validation';
   return (
     <div className={css.studio} dir="ltr">
-      <style>{fontCss((file) => `/fonts/${file}`)}</style>
+      <style>{fontCss((file) => `/fonts/${file}${file === fonts.SurahNames ? '?v=4' : ''}`)}</style>
       <header className={css.header}>
         <BookOpen className={css.logo} size={23} />
         <h1>Quran Print Studio</h1>
