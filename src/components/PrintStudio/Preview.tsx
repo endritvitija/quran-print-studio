@@ -30,6 +30,7 @@ export default function Preview({
   open,
   zoom,
   warning,
+  error,
 }: {
   pages: Page[];
   s: Settings;
@@ -39,6 +40,7 @@ export default function Preview({
   open: () => void;
   zoom: (n: number) => void;
   warning: string;
+  error: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState('Single');
@@ -79,12 +81,14 @@ export default function Preview({
     setFit('Manual');
   };
   const number = pages[i]?.n ?? 1;
-  // Physical spreads are 2–3, 4–5, etc. A range can start on the second page of a spread.
-  const spread = facing ? i - (number % 2) : i;
-  const start = scroll ? Math.max(0, i - 2) : Math.max(0, spread);
+  // Pair from the beginning of the selected range, including the opening two pages.
   const batch = facing ? 2 : 1;
+  const spread = i - (i % batch);
+  const start = scroll ? Math.max(0, i - 2) : spread;
   const end = scroll ? start + Math.ceil(size[1] / step) + 5 : spread + batch;
   const shown = pages.slice(start, end);
+  const paired = facing && shown.length === 2;
+  const leftIndex = s.rtl ? 1 : 0;
   return (
     <main className={css.preview}>
       <div className={css.controls}>
@@ -198,13 +202,21 @@ export default function Preview({
                 : { flexDirection: facing && s.rtl ? 'row-reverse' : 'row' }
             }
           >
-            {shown.map((p) => (
-              <Sheet key={p.n} page={p} s={s} scale={scale} guides={guides} />
+            {shown.map((p, index) => (
+              <Sheet
+                key={p.n}
+                page={p}
+                s={s}
+                scale={scale}
+                guides={guides}
+                leftPage={paired ? index === leftIndex : undefined}
+              />
             ))}
           </div>
         )}
       </div>
-      {!!warning && guides.includes('Warnings') && <div className={css.warn}>{warning}</div>}
+      {error ||
+        (!!warning && guides.includes('Warnings') && <div className={css.warn}>{warning}</div>)}
       <div className={css.pager}>
         <button
           type="button"

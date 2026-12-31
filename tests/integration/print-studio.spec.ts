@@ -35,12 +35,13 @@ test('facing pages put the wider margins at the spine in both binding directions
   page,
 }) => {
   await page.getByTitle('Facing').click();
-  await expect(page.locator('article')).toHaveAttribute('aria-label', 'Book page 1');
+  const previous = page.getByTitle('Previous page');
+  const next = page.getByTitle('Next page');
+  await expect(previous).toBeDisabled();
   await page.getByTitle('Show guides').click();
   await page.getByRole('checkbox', { name: 'Margins', exact: true }).check();
   await page.getByTitle('Show guides').click();
   const checkSpread = async (leftPage: number, rightPage: number) => {
-    await page.getByTitle('Next page').click();
     await expect(page.locator('article')).toHaveCount(2);
     const sheets = await page.locator('article').evaluateAll((articles) =>
       articles.map((article) => {
@@ -59,36 +60,86 @@ test('facing pages put the wider margins at the spine in both binding directions
     expect(right.name).toBe(`Book page ${rightPage}`);
     expect(left.right).toBeGreaterThan(left.left);
     expect(right.left).toBeGreaterThan(right.right);
-    await page.getByTitle('Previous page').click();
-    await expect(page.locator('article')).toHaveAttribute('aria-label', 'Book page 1');
   };
-  await checkSpread(3, 2);
+  await checkSpread(2, 1);
+  await next.click();
+  await checkSpread(4, 3);
+  await next.click();
+  await checkSpread(6, 5);
+  await expect(next).toBeDisabled();
+  await previous.click();
+  await checkSpread(4, 3);
+  const number = page.getByRole('spinbutton', { name: 'Page number', exact: true });
+  await number.fill('2');
+  await number.press('Enter');
+  await checkSpread(2, 1);
+  await page.getByTitle('Single').click();
+  await expect(page.locator('article')).toHaveAttribute('aria-label', 'Book page 2');
+  await page.getByTitle('Facing').click();
   await page.getByLabel('Binding', { exact: true }).selectOption('Left to right');
   await expect(page.getByRole('status')).toHaveText('Preview checked');
-  await checkSpread(2, 3);
+  await checkSpread(1, 2);
+  await next.click();
+  await checkSpread(3, 4);
+  await previous.click();
+  await checkSpread(1, 2);
 });
 
 test('equal binding and outer margins block export until corrected', async ({ page }) => {
   await page.locator('summary').filter({ hasText: 'Margins' }).click();
   await page.getByLabel('Outer', { exact: true }).fill('18');
-  await expect(page.locator('div[role="alert"]')).toContainText('inner margin');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('inner margin');
   await expect(page.getByTitle('Export PDF')).toBeDisabled();
   await page.getByLabel('Binding gutter').fill('3');
   await expect(page.getByTitle('Export PDF')).toBeEnabled();
 });
 
-test('book settings open one section at a time and preserve edits', async ({ page }) => {
-  const openSections = page.locator('aside details[open] summary');
-  const margins = page.locator('summary').filter({ hasText: 'Margins' });
-  const units = page.getByRole('combobox', { name: 'Units' });
+test('book and page settings open independently and preserve edits', async ({ page }) => {
+  const book = page.getByRole('complementary', { name: 'Book settings' });
+  const paper = page.getByRole('complementary', { name: 'Page settings' });
+  const preview = page.getByRole('main');
+  const openSections = paper.locator('details[open] summary');
+  const margins = paper.getByText('Margins', { exact: true });
+  const units = paper.getByRole('combobox', { name: 'Units' });
+  await expect(paper.locator('summary')).toHaveText(['Document', 'Margins', 'Spacing']);
+  expect((await book.boundingBox())!.x).toBeLessThan((await preview.boundingBox())!.x);
+  expect((await paper.boundingBox())!.x).toBeGreaterThan((await preview.boundingBox())!.x);
+  await book.getByText('Optimization', { exact: true }).click();
   await expect(openSections).toHaveText(['Document']);
   await units.selectOption('in');
+  await expect(book.locator('label').filter({ hasText: 'Min margin' })).toContainText('in');
   await margins.click();
   await expect(openSections).toHaveText(['Margins']);
   await margins.press('Enter');
   await expect(openSections).toHaveCount(0);
-  await page.getByText('Document', { exact: true }).click();
+  await paper.getByText('Spacing', { exact: true }).click();
+  await expect(paper.getByLabel('Row gap', { exact: true })).toBeVisible();
+  await expect(book.locator('details[open] summary')).toHaveText(['Optimization']);
+  await paper.getByRole('button', { name: 'Close page settings' }).click();
+  await expect(paper).toBeHidden();
+  await expect(book).toBeVisible();
+  await page.getByRole('button', { name: 'Toggle page settings' }).click();
+  await expect(openSections).toHaveText(['Spacing']);
+  await paper.getByText('Document', { exact: true }).click();
   await expect(units).toHaveValue('in');
+});
+
+test('narrow screens switch between settings without covering both sides', async ({ page }) => {
+  const book = page.getByRole('complementary', { name: 'Book settings' });
+  const paper = page.getByRole('complementary', { name: 'Page settings' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(book).toBeHidden();
+  await expect(paper).toBeHidden();
+  await page.getByRole('button', { name: 'Toggle page settings' }).click();
+  await expect(paper).toBeVisible();
+  const bounds = (await paper.boundingBox())!;
+  expect(bounds.x + bounds.width).toBe(390);
+  await page.getByRole('button', { name: 'Toggle book settings' }).click();
+  await expect(paper).toBeHidden();
+  await expect(book).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(book).toBeVisible();
+  await expect(paper).toBeVisible();
 });
 
 test('first six generated pages are stable through zoom, full pagination and range export', async ({
@@ -142,11 +193,9 @@ test('small fixed layout rejects overflow and original layout can fit larger pap
   await page.getByLabel('Require the chosen row count').check();
   await expect(page.locator('div[role="alert"]')).toContainText('height');
   await expect(page.getByTitle('Export PDF')).toBeDisabled();
-  await page.getByText('Document', { exact: true }).click();
   await page.getByLabel('Book format').selectOption('Custom');
   await page.getByLabel('Width', { exact: true }).fill('310');
   await page.getByLabel('Height', { exact: true }).fill('430');
-  await page.getByText('Layout', { exact: true }).first().click();
   await page.getByLabel('Layout mode').selectOption('Original Mushaf');
   await expect(page.getByRole('status')).toHaveText('Preview checked');
   await page.getByText('Calculate exact page count').first().click();

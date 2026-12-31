@@ -1,7 +1,5 @@
 /* eslint-disable max-lines */
 /* eslint-disable i18next/no-literal-string -- The print editor uses English controls alongside Albanian book content. */
-import { useState } from 'react';
-
 import {
   ArrowDownUp,
   BookOpen,
@@ -54,10 +52,21 @@ const physical: Key[] = [
   'foot',
   'minMargin',
 ];
-export default function SettingsPanel({ store }: { store: Store }) {
+interface SettingsPanelProps {
+  store: Store;
+  panel: 'book' | 'page';
+  unit: keyof typeof units;
+  setUnit: (unit: keyof typeof units) => void;
+}
+
+export default function SettingsPanel({
+  store,
+  panel,
+  unit,
+  setUnit,
+}: SettingsPanelProps): JSX.Element {
   const { s, edit, save, restore, remove, name, custom, list } = store;
   const classic = compact(s);
-  const [unit, setUnit] = useState<keyof typeof units>('mm');
   const field = (key: Key, label: string) => {
     const value = s[key];
     const choices = options[key as keyof typeof options];
@@ -180,7 +189,7 @@ export default function SettingsPanel({ store }: { store: Store }) {
     );
   };
   const group = (Icon: LucideIcon, title: string, children: React.ReactNode, open = false) => (
-    <details name="book-settings" open={open}>
+    <details name={`${panel}-settings`} open={open}>
       <summary>
         <Icon size={16} />
         {title}
@@ -189,58 +198,90 @@ export default function SettingsPanel({ store }: { store: Store }) {
       <div className={css.fields}>{children}</div>
     </details>
   );
+  if (panel === 'page') {
+    return (
+      <div className={css.sections}>
+        {group(
+          FileText,
+          'Document',
+          <>
+            {field('format', 'Book format')}
+            <label htmlFor="print-orientation">
+              Orientation
+              <select
+                id="print-orientation"
+                value={s.landscape ? 'Landscape' : 'Portrait'}
+                onChange={(e) => edit({ landscape: e.target.value === 'Landscape' })}
+              >
+                <option>Portrait</option>
+                <option>Landscape</option>
+              </select>
+            </label>
+            <label htmlFor="print-units">
+              Units
+              <select
+                id="print-units"
+                value={unit}
+                onChange={(e) => setUnit(e.target.value as keyof typeof units)}
+              >
+                {Object.keys(units).map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            <label htmlFor="print-binding">
+              Binding
+              <select
+                id="print-binding"
+                aria-label="Binding"
+                value={s.rtl ? 'Right to left' : 'Left to right'}
+                onChange={(e) => edit({ rtl: e.target.value === 'Right to left' })}
+              >
+                <option>Right to left</option>
+                <option>Left to right</option>
+              </select>
+            </label>
+            {s.format === 'Custom' && (
+              <>
+                {field('width', 'Width')}
+                {field('height', 'Height')}
+              </>
+            )}
+            {field('duplex', 'Mirror margins for two-sided printing')}
+          </>,
+          true,
+        )}
+        {group(
+          Scan,
+          'Margins',
+          <>
+            {field('top', 'Top')}
+            {field('bottom', 'Bottom')}
+            {field('inner', 'Inner')}
+            {field('outer', 'Outer')}
+            {field('gutter', 'Binding gutter')}
+            {field('bleed', 'Bleed')}
+            {field('head', 'Header height')}
+            {field('foot', 'Footer height')}
+          </>,
+        )}
+        {group(
+          MoveVertical,
+          'Spacing',
+          <>
+            {field('minGap', 'Min word gap')}
+            {classic && field('preferredGap', 'Preferred gap')}
+            {field('maxGap', 'Max word gap')}
+            {field('space', 'Row gap')}
+            {field('gap', 'Text gap')}
+            {field('surahSpace', 'Surah gap')}
+          </>,
+        )}
+      </div>
+    );
+  }
   return (
     <div className={css.sections}>
-      {group(
-        FileText,
-        'Document',
-        <>
-          {field('format', 'Book format')}
-          <label htmlFor="print-orientation">
-            Orientation
-            <select
-              id="print-orientation"
-              value={s.landscape ? 'Landscape' : 'Portrait'}
-              onChange={(e) => edit({ landscape: e.target.value === 'Landscape' })}
-            >
-              <option>Portrait</option>
-              <option>Landscape</option>
-            </select>
-          </label>
-          <label htmlFor="print-units">
-            Units
-            <select
-              id="print-units"
-              value={unit}
-              onChange={(e) => setUnit(e.target.value as keyof typeof units)}
-            >
-              {Object.keys(units).map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="print-binding">
-            Binding
-            <select
-              id="print-binding"
-              aria-label="Binding"
-              value={s.rtl ? 'Right to left' : 'Left to right'}
-              onChange={(e) => edit({ rtl: e.target.value === 'Right to left' })}
-            >
-              <option>Right to left</option>
-              <option>Left to right</option>
-            </select>
-          </label>
-          {s.format === 'Custom' && (
-            <>
-              {field('width', 'Width')}
-              {field('height', 'Height')}
-            </>
-          )}
-          {field('duplex', 'Mirror margins for two-sided printing')}
-        </>,
-        true,
-      )}
       {classic &&
         group(
           BookOpen,
@@ -275,20 +316,6 @@ export default function SettingsPanel({ store }: { store: Store }) {
         </>,
       )}
       {group(
-        Scan,
-        'Margins',
-        <>
-          {field('top', 'Top')}
-          {field('bottom', 'Bottom')}
-          {field('inner', 'Inner')}
-          {field('outer', 'Outer')}
-          {field('gutter', 'Binding gutter')}
-          {field('bleed', 'Bleed')}
-          {field('head', 'Header height')}
-          {field('foot', 'Footer height')}
-        </>,
-      )}
-      {group(
         Type,
         'Arabic typography',
         <>
@@ -308,18 +335,6 @@ export default function SettingsPanel({ store }: { store: Store }) {
           {field('weight', 'Weight')}
           {!classic && field('color', 'Text color')}
           {field('wrap', 'Preferred width')}
-        </>,
-      )}
-      {group(
-        MoveVertical,
-        'Spacing',
-        <>
-          {field('minGap', 'Min word gap')}
-          {classic && field('preferredGap', 'Preferred gap')}
-          {field('maxGap', 'Max word gap')}
-          {field('space', 'Row gap')}
-          {field('gap', 'Text gap')}
-          {field('surahSpace', 'Surah gap')}
         </>,
       )}
       {group(

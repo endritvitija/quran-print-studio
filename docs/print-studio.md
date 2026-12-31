@@ -19,12 +19,15 @@ Open [the studio](http://localhost:3000/) in Chromium. The same editor is availa
    offers twelve pages, a surah, a starting ayah, a continuous range or exact generated pages. A
    surah or ayah selection starts a new layout at page 1. Generated pages retain full-book
    placement, numbering and parity.
-2. Set paper, typography and spacing in the sidebar. Type uses points. Traditional spacing uses the
-   document unit. Other layouts use points for spacing. Line heights are multipliers. A
-   side-specific opening may insert an intentional blank. The extra binding gutter is inside the
-   trim and outside the text area. The inner margin plus the gutter must exceed the outer margin.
-   With mirrored margins enabled, **Facing** shows page 1 alone, then pages 2 and 3 together with
-   the wider margins at the spine.
+2. Use **Book settings** on the left for typography, labels and layout. **Page settings** on the
+   right contains **Document**, **Margins** and **Spacing**. The two panel buttons beside the studio
+   title show or hide each panel. On smaller screens, open one panel at a time. Type uses points.
+   Traditional spacing uses the document unit. Other layouts use points for spacing. Line heights
+   are multipliers. A side-specific opening may insert an intentional blank. The extra binding
+   gutter is inside the trim and outside the text area. The inner margin plus the gutter must exceed
+   the outer margin. **Facing** pairs the first two pages of the preview, then the next two, and so
+   on. With right-to-left binding, page 1 appears on the right and page 2 on the left. Mirrored
+   margins face the center of each preview pair. PDF export keeps the physical binding sides.
 3. Use **Optimize layout** for a comparison. It tries a bounded set of alternatives. Typeface sizes
    and margins can only decrease with permission. Smart estimates sample nine sections including
    long verses and short surahs. Target mode paginates the candidates fully. Counts are estimates
@@ -39,7 +42,7 @@ Open [the studio](http://localhost:3000/) in Chromium. The same editor is availa
 
 ## Smart Pagination
 
-Open **Smart Pagination** in the sidebar. The default **Balanced** mode allows a 2% increase.
+Open **Smart Pagination** in **Book settings**. The default **Balanced** mode allows a 2% increase.
 **Strict** keeps the original page count or fewer. **Readability** favors complete ayahs more
 strongly and allows up to 5%. Editing **Maximum Page Increase** selects **Custom**. The limit rounds
 down to whole pages. For example, a 49-page selection has no extra pages in Balanced mode.

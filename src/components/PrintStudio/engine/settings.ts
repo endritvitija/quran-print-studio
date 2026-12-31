@@ -319,11 +319,11 @@ export function upgradeSettings(value: Settings): Settings {
 }
 export const isLeft = (s: Settings, n: number) => s.rtl === (n % 2 === 1);
 const labelGap = 2; // mm between the running labels and the text block
-export function geometry(s: Settings, n = 1) {
+export function geometry(s: Settings, n = 1, leftPage = isLeft(s, n)) {
   const w = pt(s.landscape ? s.height : s.width);
   const h = pt(s.landscape ? s.width : s.height);
   const bleed = pt(s.bleed);
-  const innerRight = s.duplex ? isLeft(s, n) : s.rtl;
+  const innerRight = s.duplex ? leftPage : s.rtl;
   const x = bleed + pt(innerRight ? s.outer : s.inner + s.gutter);
   const borderHeader = compact(s) && s.frame === quranBorder;
   const headerGap = !borderHeader && (s.running || s.juz) ? labelGap : 0;

@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Download,
   PanelLeft,
+  PanelRight,
   Redo2,
   Save,
   Sparkles,
@@ -20,11 +21,12 @@ import {
 import LayoutReport from './Comparison';
 import { stats } from './engine/book';
 import { fontCss } from './engine/measure';
-import { compact, geometry } from './engine/settings';
+import { compact, geometry, units } from './engine/settings';
 import PaginationStats from './PaginationStats';
 import Preview from './Preview';
 import ScopeForm, { initial, scopeLabel } from './Scope';
 import SettingsPanel from './SettingsPanel';
+import Sidebar, { useSidebars } from './Sidebar';
 import css from './Studio.module.scss';
 import useJob from './useJob';
 import { usePresets } from './usePresets';
@@ -49,7 +51,9 @@ export default function Studio() {
   const [pageIndex, go] = useState(0);
   const [zoom, setZoom] = useState(100);
   const [modal, dialog] = useState('');
-  const [hide, collapse] = useState(() => window.innerWidth < 840);
+  const { panels, toggle } = useSidebars();
+  const [unit, setUnit] = useState<keyof typeof units>('mm');
+  const settings = { store, unit, setUnit };
   const job = useJob(s, scope);
   const { book, exact, approx, error, status, busy, cancel, comparison, compare } = job;
   const inRange = scope.selection.from !== 1001 || scope.selection.to !== 114006;
@@ -95,14 +99,28 @@ export default function Studio() {
       <header className={css.header}>
         <BookOpen className={css.logo} size={23} />
         <h1>Quran Print Studio</h1>
-        <button
-          type="button"
-          aria-label="Toggle settings"
-          title="Toggle settings"
-          onClick={() => collapse(!hide)}
-        >
-          <PanelLeft size={17} />
-        </button>
+        <div className={css.group}>
+          <button
+            type="button"
+            aria-label="Toggle book settings"
+            title="Toggle book settings"
+            aria-controls="book-settings"
+            aria-expanded={panels.book}
+            onClick={() => toggle('book')}
+          >
+            <PanelLeft size={17} />
+          </button>
+          <button
+            type="button"
+            aria-label="Toggle page settings"
+            title="Toggle page settings"
+            aria-controls="page-settings"
+            aria-expanded={panels.page}
+            onClick={() => toggle('page')}
+          >
+            <PanelRight size={17} />
+          </button>
+        </div>
         <div className={css.preset}>
           <select aria-label="Current preset" value={name} onChange={(e) => select(e.target.value)}>
             {Object.keys(list).map((k) => (
@@ -146,50 +164,35 @@ export default function Studio() {
         </div>
       </header>
       <div className={css.workspace}>
-        {!hide && (
-          <aside className={css.sidebar}>
-            <div className={css.label}>
-              Book settings
+        <Sidebar panel="book" open={panels.book} close={() => toggle('book')}>
+          <SettingsPanel panel="book" {...settings} />
+          <div className={css.totals}>
+            <button type="button" disabled={!book} onClick={() => dialog('Book statistics')}>
+              <ChartNoAxesColumn size={16} />
+              {count}
+            </button>
+            {compact(s) && (
               <button
                 type="button"
-                aria-label="Close settings"
-                title="Close settings"
-                onClick={() => collapse(true)}
+                disabled={busy}
+                onClick={() =>
+                  setScope(inRange ? initial : { ...initial, selection: { from: 2017, to: 2024 } })
+                }
               >
-                <X size={15} />
+                <BookOpen size={15} />
+                {inRange ? 'First six pages' : 'El-Bekare · 2:17–24'}
               </button>
-            </div>
-            <SettingsPanel store={store} />
-            <div className={css.totals}>
-              <button type="button" disabled={!book} onClick={() => dialog('Book statistics')}>
-                <ChartNoAxesColumn size={16} />
-                {count}
-              </button>
-              {compact(s) && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    setScope(
-                      inRange ? initial : { ...initial, selection: { from: 2017, to: 2024 } },
-                    )
-                  }
-                >
-                  <BookOpen size={15} />
-                  {inRange ? 'First six pages' : 'El-Bekare · 2:17–24'}
-                </button>
-              )}
-              <button type="button" disabled={busy || !checked} onClick={() => job.compareBooks()}>
-                <ChartNoAxesColumn size={15} />
-                Compare layouts
-              </button>
-              <button type="button" disabled={busy} onClick={() => job.refresh(true)}>
-                <Calculator size={15} />
-                Calculate exact page count
-              </button>
-            </div>
-          </aside>
-        )}
+            )}
+            <button type="button" disabled={busy || !checked} onClick={() => job.compareBooks()}>
+              <ChartNoAxesColumn size={15} />
+              Compare layouts
+            </button>
+            <button type="button" disabled={busy} onClick={() => job.refresh(true)}>
+              <Calculator size={15} />
+              Calculate exact page count
+            </button>
+          </div>
+        </Sidebar>
         <Preview
           pages={pages}
           s={book?.settings ?? list[name]}
@@ -199,17 +202,22 @@ export default function Studio() {
           open={() => dialog('Preview range')}
           zoom={setZoom}
           warning={issues.find((v) => v.n === number)?.message || ''}
+          error={
+            error && (
+              <div role="alert" className={css.error}>
+                <AlertTriangle size={17} />
+                {error}
+                {book && ' Showing previous layout.'}
+                <button type="button" onClick={() => job.refresh()}>
+                  Retry
+                </button>
+              </div>
+            )
+          }
         />
-        {error && (
-          <div role="alert" className={css.error}>
-            <AlertTriangle size={17} />
-            {error}
-            {book && ' Showing previous layout.'}
-            <button type="button" onClick={() => job.refresh()}>
-              Retry
-            </button>
-          </div>
-        )}
+        <Sidebar panel="page" open={panels.page} close={() => toggle('page')}>
+          <SettingsPanel panel="page" {...settings} />
+        </Sidebar>
       </div>
       <footer className={css.status}>
         <span>
