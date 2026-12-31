@@ -43,18 +43,29 @@ async function layout(words: Word[], s: Settings, job: Job, limit = Infinity, co
   if (encoded) await loadPages(words, job.signal, job.progress);
   const measure = canvasMeasure(s);
   const meter = headerMeter(s);
-  const baseline = await build(words, s, measure, job.signal, job.progress, limit, complete, meter);
-  const solution =
-    complete && !Number.isFinite(limit) && active(s)
-      ? await balance(baseline, words, s, measure, meter, job)
-      : undefined;
+  // Keep nearby page breaks available to the optimizer, even on the last visible page.
+  const context = active(s) ? limit + s.pagination.lookaheadPages : limit;
+  const baseline = await build(
+    words,
+    s,
+    measure,
+    job.signal,
+    job.progress,
+    context + 1,
+    complete,
+    meter,
+  );
+  // The following page confirms that the last preview page is full.
+  if (!complete && baseline.length <= context) return undefined;
+  const truncated = baseline.length > context;
+  if (truncated) baseline.pop();
+  const input = truncated && active(s) ? words.slice(0, stats(baseline, s).words) : words;
+  const solution = active(s)
+    ? await balance(baseline, input, s, measure, meter, job, limit)
+    : undefined;
   const pages = solution?.pages ?? baseline;
-  const exact =
-    complete &&
-    pages[pages.length - 1]?.rows.slice(-1)[0]?.cells.slice(-1)[0]?.word.index ===
-      words[words.length - 1].index;
-  const report =
-    solution?.report ?? validate(pages, words, s, measure, complete && !Number.isFinite(limit));
+  const exact = complete && !truncated && baseline.length <= limit;
+  const report = solution?.report ?? validate(pages, words, s, measure, exact);
   pages.forEach((p) => {
     if (!p.blank && p.rows.some((r) => first(r).v === 1)) draw(p, s);
   });
@@ -67,29 +78,24 @@ export async function calculate(
   limit = Infinity,
 ): Promise<Book> {
   checkSettings(s);
-  const key = JSON.stringify([s, selection]);
+  const key = JSON.stringify([s, selection, limit]);
   const cached = books.get(key);
-  if (cached && (cached.exact || cached.pages.length >= limit)) return cached;
+  if (cached) return cached;
   job.progress('Loading fonts…');
   await loadFonts(s);
-  // A global page budget and stable preview/export boundaries require the entire selection.
-  const requested = active(s) ? Infinity : limit;
-  let minimum = Number.isFinite(requested) ? 3000 : Infinity;
+  // Start with a small prefix and grow it only for layouts that fit more words.
+  let minimum = limit * 160;
   while (!job.signal.aborted) {
     const { words, complete } = await fetchWords(selection, job.signal, job.progress, minimum);
-    const result = await layout(words, s, job, complete ? requested : requested + 1, complete);
-    if (complete || result.pages.length > limit) {
+    const result = await layout(words, s, job, limit, complete);
+    if (result) {
       const book = { ...result, selection, settings: s };
-      if (!complete) {
-        book.pages = result.pages.slice(0, limit);
-        book.report = validate(book.pages, words, s, canvasMeasure(s), false);
-      }
       job.signal.throwIfAborted();
       if (books.size > 3) books.delete(books.keys().next().value as string);
       books.set(key, book);
       return book;
     }
-    minimum = words.length + 3000;
+    minimum = Math.ceil(words.length * 1.5);
   }
   throw Error('Cancelled');
 }
@@ -112,7 +118,9 @@ export async function estimate(s: Settings, job: Job) {
   let equivalent = 0;
   for (const [from, to] of samples) {
     const { words } = await fetchWords({ from, to }, job.signal, () => undefined);
-    const { pages } = await layout(words, s, job);
+    const result = await layout(words, s, job);
+    if (!result) throw Error('Incomplete layout sample.');
+    const { pages } = result;
     count += words.length;
     equivalent += pages.length - 1 + pages[pages.length - 1].used / geometry(s).height;
   }

@@ -17,8 +17,9 @@ export default async function fetchWords(
   do {
     if (words.length >= minimum || words.length === count) break;
     progress(`Loading words · ${words.length.toLocaleString()}`);
+    const batch = Math.min(3000, minimum - words.length);
     const response = await fetch(
-      `/api/print-studio/words?from=${sel.from}&to=${sel.to}&offset=${words.length}`,
+      `/api/print-studio/words?from=${sel.from}&to=${sel.to}&offset=${words.length}&limit=${batch}`,
       { signal },
     );
     const result = await response.json();
@@ -37,5 +38,6 @@ export default async function fetchWords(
     if (cache.size > 18) cache.clear();
     cache.set(key, words);
   } while (words.length < count);
+  if (words.length > minimum) words = words.slice(0, minimum);
   return { words, complete: words.length === count };
 }

@@ -69,16 +69,17 @@ Open **Smart Pagination** in **Book settings**. The default **Balanced** mode al
 strongly and allows up to 5%. Editing **Maximum Page Increase** selects **Custom**. The limit rounds
 down to whole pages. For example, a 49-page selection has no extra pages in Balanced mode.
 
-The studio first lays out the complete selection with your existing settings and checks the source
+The studio first lays out the requested content with your existing settings and checks the source
 and page geometry. It measures each ayah and complete surah, then compares nearby page breaks in
 overlapping windows. It can rewrap Albanian at spaces, move whole word pairs, and reduce gaps
 uniformly across a page. It first tries to preserve the page count, ranks larger improvements across
 the book, then checks whether it can recover a page. Original Mushaf and strict Fixed lines keep
 their prescribed layout. Intentional openings, blanks and binding sides stay in place.
 
-- The first six or twelve pages come from the same complete layout as the PDF. The initial load
-  takes longer because it measures the entire book. **Calculate exact page count** opens the full
-  layout. Turn off **Enable Smart Pagination** for the original preview and pagination workflow.
+- The default preview loads the opening text and fonts for six pages, with a small lookahead to
+  balance the last page. The twelve-page option works the same way. Statistics cover the preview.
+  **Calculate exact page count** and full PDF export check the entire book. Page breaks can change
+  when Smart Pagination applies the page budget across the complete Quran.
 - **Advanced** sets how many rows and pages to reconsider and the preferred continuation length. The
   search starts with five nearby rows and can retry unresolved breaks with up to ten. The
   short-surah threshold measures the fraction of one usable page including the opening.
@@ -186,8 +187,9 @@ the exact count after changing fonts or platforms.
 ## Text and font provenance
 
 - The API reads `albanian-wbw.json` from the project root. Each print word uses `arabisht` and
-  `shqip` from the same record. IDs are surah, ayah and word number. The server checks the 77,429
-  IDs and 6,236 verse lengths. Empty fields block rendering. No translation service runs at export.
+  `shqip` from the same record. IDs are surah, ayah and word number. The server checks the loaded
+  records during preview and all 77,429 IDs and 6,236 verse lengths for the full book. Empty fields
+  block rendering. No translation service runs at export.
 - **Uthmanic V2** uses the King Fahad Complex V2 page fonts in WOFF2 format. The visible Arabic
   word, including any pause signs, is drawn with its original `code_v2` and source page. Ayah
   markers also use these fonts. Reflow never changes the glyph mapping.

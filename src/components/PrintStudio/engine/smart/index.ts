@@ -128,6 +128,7 @@ export async function balance(
   measure: Measure,
   meter: Measure | undefined,
   task: Task,
+  previewLimit = Infinity,
 ) {
   task.signal.throwIfAborted();
   const check = (pages: Page[]) => validate(pages, words, s, measure, true);
@@ -141,19 +142,19 @@ export async function balance(
   const final = await finish(result, m, task, check);
   const { best, limit, before, after, fallback, checked } = final;
   task.signal.throwIfAborted();
+  const visible = previewLimit < best.length ? best.slice(0, previewLimit) : best;
+  const initial = previewLimit < baseline.length ? baseline.slice(0, previewLimit) : baseline;
   const pagination: PaginationReport = {
-    baselinePages: baseline.length,
-    maximumPages: limit,
-    boundaries: baseline.map((page) => (page.blank ? null : endOf(page))),
-    before,
-    after,
+    baselinePages: initial.length,
+    maximumPages: Math.min(limit, previewLimit),
+    boundaries: initial.map((page) => (page.blank ? null : endOf(page))),
+    before: initial === baseline ? before : summarize(initial, m),
+    after: visible === best ? after : summarize(visible, m),
     fallback,
     repair,
-    utilization: best.map((page) => page.used / m.height),
+    utilization: visible.map((page) => page.used / m.height),
   };
-  return {
-    pages: best,
-    pagination,
-    report: { ...checked, warnings: checked.warnings.concat(exceptions(best, m)) },
-  };
+  const visibleReport = visible === best ? checked : validate(visible, words, s, measure, false);
+  const warnings = visibleReport.warnings.concat(exceptions(visible, m));
+  return { pages: visible, pagination, report: { ...visibleReport, warnings } };
 }

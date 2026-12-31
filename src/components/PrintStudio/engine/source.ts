@@ -46,6 +46,7 @@ export function readSource(
   lines: number[][],
   counts: number[],
   codes: string[],
+  complete = true,
 ): Word[] {
   let c = 1;
   let v = 1;
@@ -54,15 +55,15 @@ export function readSource(
   let line = 0;
   let verse = 0;
   let glyphIndex = 0;
-  const glyphs = codes.map((row) => row.split('|'));
   if (
-    glyphs.length !== 604 ||
-    data.length !== total ||
+    codes.length !== 604 ||
+    (complete && data.length !== total) ||
     lines.length !== 604 ||
     lines[603].slice(-1)[0] % 100000 !== total
   ) {
     throw Error('Incomplete word or page index. Restore the source files.');
   }
+  let glyphs = codes[page].split('|');
   const words = data.map((r, index) => {
     const id = `${c}:${v}:${p}`;
     if (
@@ -75,8 +76,8 @@ export function readSource(
       throw Error(`Missing, empty or out-of-order word at ${id}. Check albanian-wbw.json.`);
     }
     const end = p === counts[verse];
-    const glyph = glyphs[page][glyphIndex];
-    const markerGlyph = end ? glyphs[page][glyphIndex + 1] : '';
+    const glyph = glyphs[glyphIndex];
+    const markerGlyph = end ? glyphs[glyphIndex + 1] : '';
     if (!glyph || (end && !markerGlyph)) throw Error(`Missing Uthmanic V2 glyph at ${id}`);
     glyphIndex += end ? 2 : 1;
     const word = {
@@ -96,12 +97,13 @@ export function readSource(
     if (index + 1 === lines[page][line] % 100000) {
       line += 1;
       if (line === lines[page].length) {
-        if (glyphIndex !== glyphs[page].length) {
+        if (glyphIndex !== glyphs.length) {
           throw Error(`V2 mapping mismatch on source page ${page + 1}`);
         }
         glyphIndex = 0;
         line = 0;
         page += 1;
+        if (page < codes.length) glyphs = codes[page].split('|');
       }
     }
     p += 1;
@@ -116,7 +118,7 @@ export function readSource(
     }
     return word;
   });
-  if (verse !== 6236 || c !== 115 || page !== 604) {
+  if (complete && (verse !== 6236 || c !== 115 || page !== 604)) {
     throw Error('Incomplete Quran. Verify the verse and page indices.');
   }
   return words;

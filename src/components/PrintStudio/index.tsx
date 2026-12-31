@@ -55,7 +55,7 @@ export default function Studio() {
   const { panels, toggle } = useSidebars();
   const [unit, setUnit] = useState<keyof typeof units>('mm');
   const job = useJob(s, scope);
-  const { exact, approx, error, status, busy, cancel, comparison, compare } = job;
+  const { exact, error, status, busy, cancel, comparison, compare } = job;
   const { book, editor, display, rejection } = useGuideEditor(store, job.book, error);
   const settings = { store: display, unit, setUnit };
   const inRange = scope.selection.from !== 1001 || scope.selection.to !== 114006;
@@ -103,7 +103,7 @@ export default function Studio() {
     book.selection.to === scope.selection.to &&
     !error;
   let count = busy ? 'Calculating…' : 'Count unavailable';
-  if (approx) count = `${approx} pages · est.`;
+  if (checked && !busy) count = `${pages.length} pages · preview`;
   if (exact) count = `${exact} pages · exact`;
 
   const issues =
@@ -300,7 +300,9 @@ export default function Studio() {
         )}
         {modal === 'Book statistics' && summary && book && (
           <div className={css.info}>
-            <strong>Complete Quran · {count}</strong>
+            <strong>
+              {exact ? 'Complete Quran' : 'Current selection'} · {count}
+            </strong>
             {book.pagination && <PaginationStats report={book.pagination} />}
             <p>
               {book.exact ? 'Measured selection' : 'Preview averages'} · {book.pages.length} pages

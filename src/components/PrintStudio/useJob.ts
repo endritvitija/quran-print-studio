@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { Book, calculate, estimate, Job } from './engine/book';
+import { Book, calculate, Job } from './engine/book';
 import compareLayouts, { Comparison } from './engine/comparison';
 import { optimize } from './engine/optimizer';
 import { Settings } from './engine/settings';
@@ -11,7 +11,6 @@ import { download } from './usePresets';
 export default function useJob(s: Settings, scope: Scope) {
   const [book, setBook] = useState<Book>();
   const [exact, setExact] = useState<number>();
-  const [approx, setApprox] = useState<number>();
   const [status, progress] = useState('Loading fonts…');
   const [error, fail] = useState('');
   const [busy, busySet] = useState(true);
@@ -20,6 +19,7 @@ export default function useJob(s: Settings, scope: Scope) {
   const [layouts, setLayouts] = useState<Comparison>();
   const [comparison, compare] = useState<Awaited<ReturnType<typeof optimize>>>();
   const active = useRef<AbortController>();
+  const firstLoad = useRef(true);
   const scheduled = useRef<ReturnType<typeof setTimeout>>();
   const cancel = useCallback(() => {
     clearTimeout(scheduled.current);
@@ -71,13 +71,6 @@ export default function useJob(s: Settings, scope: Scope) {
           fullScope.current = all ? scope : undefined;
           setBook({ ...result, settings: s });
         }
-        if (!all && (selected || !result.exact)) {
-          job.progress('Estimating full book…');
-          const n = await estimate(s, job).catch(() => undefined);
-          signal.throwIfAborted();
-          setApprox(n);
-          if (!n) return 'Preview only · estimate unavailable';
-        }
         return result.exact && (all || selected || scope.end)
           ? 'Layout checked'
           : 'Preview checked';
@@ -89,10 +82,15 @@ export default function useJob(s: Settings, scope: Scope) {
     fail('');
     setLayouts(undefined);
     setExact(undefined);
-    setApprox(undefined);
     busySet(true);
     progress('Updating…');
-    scheduled.current = setTimeout(() => refresh(fullScope.current === scope), 260);
+    scheduled.current = setTimeout(
+      () => {
+        firstLoad.current = false;
+        refresh(fullScope.current === scope);
+      },
+      firstLoad.current ? 0 : 260,
+    );
     return () => {
       clearTimeout(scheduled.current);
       active.current?.abort();
@@ -134,7 +132,6 @@ export default function useJob(s: Settings, scope: Scope) {
   return {
     book,
     showFull: fullScope.current === scope,
-    approx,
     exact,
     status,
     error,

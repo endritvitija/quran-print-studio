@@ -31,6 +31,31 @@ async function exportPdf(page: Page, mode: string) {
   return doc;
 }
 
+test('the six-page preview loads only opening words and fonts', async ({ page }) => {
+  const resources = await page.evaluate(() =>
+    performance.getEntriesByType('resource').map((entry) => entry.name),
+  );
+  const batches = resources.filter((url) => url.includes('/api/print-studio/words?'));
+  expect(batches).toHaveLength(1);
+  const params = new URL(batches[0]).searchParams;
+  expect(params.get('offset')).toBe('0');
+  expect(Number(params.get('limit'))).toBeGreaterThan(0);
+  expect(Number(params.get('limit'))).toBeLessThan(1500);
+  const fonts = resources.filter((url) => url.includes('/v2/woff2/'));
+  expect(fonts.length).toBeGreaterThan(0);
+  expect(fonts.length).toBeLessThan(15);
+  await expect(page.locator('footer')).toContainText('6 pages · preview');
+  await page.getByTitle('Preview range').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('select').first().selectOption('First 12 pages');
+  await dialog.getByText('Update preview').click();
+  await expect(page.locator('footer')).toContainText('12 pages · preview');
+  await page.getByTitle('Preview range').click();
+  await dialog.locator('select').first().selectOption('First 6 pages');
+  await dialog.getByText('Update preview').click();
+  await expect(page.locator('footer')).toContainText('6 pages · preview');
+});
+
 test('facing pages put the wider margins at the spine in both binding directions', async ({
   page,
 }) => {
