@@ -11,6 +11,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   );
   await page.goto('/print-studio', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('status')).toHaveText('Preview checked', { timeout: 90000 });
+  await page.getByTitle('Single').click();
   await page
     .getByRole('complementary', { name: 'Page settings' })
     .getByText('Margins', { exact: true })

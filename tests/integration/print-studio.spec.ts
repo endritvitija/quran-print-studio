@@ -59,7 +59,7 @@ test('the six-page preview loads only opening words and fonts', async ({ page })
 test('facing pages put the wider margins at the spine in both binding directions', async ({
   page,
 }) => {
-  await page.getByTitle('Facing').click();
+  await expect(page.getByTitle('Facing')).toHaveAttribute('aria-pressed', 'true');
   const previous = page.getByTitle('Previous page');
   const next = page.getByTitle('Next page');
   await expect(previous).toBeDisabled();
@@ -178,6 +178,7 @@ test('narrow screens switch between settings without covering both sides', async
 test('first six generated pages are stable through zoom, full pagination and range export', async ({
   page,
 }, info) => {
+  await page.getByTitle('Single').click();
   test.setTimeout(150000);
   await expect(page.getByLabel('Typeface')).toHaveValue('Uthmanic V2');
   await expect(page.getByLabel('Font family')).toHaveValue('Source Serif 4');
@@ -326,6 +327,7 @@ test('preset edits, optimizer and a reflowed ayah preserve the original text', a
 test('traditional B5 pairs, automatic density trials and reference passage', async ({
   page,
 }, info) => {
+  await page.getByTitle('Single').click();
   test.setTimeout(180000);
   await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
   await page.getByLabel('Zoom', { exact: true }).selectOption('Actual size');
@@ -396,6 +398,7 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
 test('Quran border names and starting number persist and reach the PDF renderer', async ({
   page,
 }) => {
+  await page.getByTitle('Single').click();
   const sheet = page.locator('article');
   const labels = sheet.locator('text[fill="#51351f"]');
   await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
@@ -407,6 +410,8 @@ test('Quran border names and starting number persist and reach the PDF renderer'
   await page.getByRole('spinbutton', { name: 'Starting page number' }).fill('101');
   await expect(labels).toHaveText(['1. El-Fatiha', 'Pjesa I', '101']);
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByTitle('Facing')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTitle('Single').click();
   await expect(labels).toHaveText(['1. El-Fatiha', 'Pjesa I', '101']);
   await page.getByTitle('Next page').click();
   await expect(labels).toHaveText(['2. Bekare', 'Pjesa I', '102']);
@@ -465,6 +470,7 @@ test('the last three surahs share a running header in preview and PDF', async ({
 test('plain headers stay on the same sides and surah openings have no rules', async ({
   page,
 }, info) => {
+  await page.getByTitle('Single').click();
   await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
   await page.getByText('Traditional style', { exact: true }).click();
   await expect(page.locator('article text[fill="#51351f"]')).toHaveCount(3);

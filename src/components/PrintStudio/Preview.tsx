@@ -47,7 +47,7 @@ export default function Preview({
   const ref = useRef<HTMLDivElement>(null);
   const { mode, dragging } = useContext(GuideContext)!;
   const menu = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState('Single');
+  const [view, setView] = useState('Facing');
   const [fit, setFit] = useState('Fit page');
   const [size, resize] = useState([0, 0]);
   const [factor, set] = useState(1);

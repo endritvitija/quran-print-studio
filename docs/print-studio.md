@@ -15,10 +15,10 @@ Open [the studio](http://localhost:3000/) in Chromium. The same editor is availa
 
 ## Compose and export
 
-1. Choose a preset. The default view shows the first six newly composed pages. The preview menu also
-   offers twelve pages, a surah, a starting ayah, a continuous range or exact generated pages. A
-   surah or ayah selection starts a new layout at page 1. Generated pages retain full-book
-   placement, numbering and parity.
+1. Choose a preset. The preview opens in **Facing** view with the first six newly composed pages.
+   The preview menu also offers twelve pages, a surah, a starting ayah, a continuous range or exact
+   generated pages. A surah or ayah selection starts a new layout at page 1. Generated pages retain
+   full-book placement, numbering and parity.
 2. Use **Book settings** on the left for typography, labels and layout. **Page settings** on the
    right contains **Document**, **Margins** and **Spacing**. All three start collapsed. Open them
    independently or use **Expand all** and **Collapse all**. The two panel buttons beside the studio
