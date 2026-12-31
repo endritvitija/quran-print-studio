@@ -211,6 +211,21 @@ article:hover .overlay,
     }
   }
 }
+.fieldTip {
+  position: absolute;
+  z-index: 3;
+  inline-size: max-content;
+  max-inline-size: 100%;
+}
+.trim {
+  position: absolute;
+  border: var(--weight) solid var(--blue);
+  display: flex;
+  justify-content: center;
+  .fieldTip {
+    inset-block-start: 12px;
+  }
+}
 @media print {
   .overlay,
   .tip {

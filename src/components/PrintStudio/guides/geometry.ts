@@ -10,6 +10,7 @@ export const labels = {
   foot: 'Footer height',
 };
 export type Field = keyof typeof labels;
+export type MarginField = Field | 'bleed';
 export interface Point {
   x: number;
   y: number;
@@ -44,7 +45,8 @@ export function coordinates(
 export function handles(
   s: Settings,
   box: ReturnType<typeof geometry>,
-  keepGutter = false,
+  keepGutter?: boolean,
+  focused?: MarginField,
 ): Handle[] {
   const { innerRight, bleed, x, width, headerTop, frameHeight, y, height, w, h } = box;
   const line = (key: Field, axis: keyof Point, sign: number, at: number): Line => {
@@ -57,14 +59,15 @@ export function handles(
   const bottom = line('bottom', 'y', -1, headerTop + frameHeight);
   const lines = [top, bottom, left, right];
   if (
+    focused === 'head' ||
     s.running ||
     s.juz ||
     (compact(s) && (s.headerPage || s.arabicTitle || s.surahNumber || s.ayahRange))
   ) {
     lines.push(line('head', 'y', 1, y));
   }
-  if (s.number !== 'Off') lines.push(line('foot', 'y', -1, y + height));
-  if (s.gutter || keepGutter) {
+  if (focused === 'foot' || s.number !== 'Off') lines.push(line('foot', 'y', -1, y + height));
+  if (focused === 'gutter' || s.gutter || keepGutter) {
     const edge = bleed + pt(s.gutter);
     lines.push(line('gutter', 'x', innerRight ? -1 : 1, innerRight ? w - edge : edge));
   }

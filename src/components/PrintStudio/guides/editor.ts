@@ -5,11 +5,13 @@ import { checkSettings, geometry, Settings } from '../engine/settings';
 import type { Store } from '../usePresets';
 
 import { measuredMinimum, Minimum } from './constraints';
-import { Field, labels } from './geometry';
+import { Field, labels, MarginField } from './geometry';
 import useGuidePreferences, { Preferences } from './preferences';
 
 const fields = Object.keys(labels) as Field[];
 interface Editor extends Preferences {
+  focused?: MarginField;
+  handleGuideFocus: (key?: MarginField) => void;
   live: Settings;
   minimum: Minimum;
   reset: () => void;
@@ -29,8 +31,8 @@ function project(s: Settings, book?: Book): Settings | undefined {
   if (base.width !== s.width || base.height !== s.height || base.landscape !== s.landscape) {
     return undefined;
   }
-  if (fields.every((key) => base[key] === s[key])) return base;
-  const live = { ...base };
+  if (base.bleed === s.bleed && fields.every((key) => base[key] === s[key])) return base;
+  const live = { ...base, bleed: s.bleed };
   fields.forEach((key) => {
     live[key] = s[key];
   });
@@ -51,6 +53,7 @@ interface GuideState {
 }
 
 export function useGuideEditor(store: Store, result: Book | undefined, error: string): GuideState {
+  const [focused, handleGuideFocus] = useState<MarginField>();
   const [draft, setDraft] = useState<{ value: Settings; book?: Book } | null>(null);
   const [rejection, reject] = useState('');
   const transaction = useRef<ReturnType<Store['edit']>>();
@@ -81,6 +84,8 @@ export function useGuideEditor(store: Store, result: Book | undefined, error: st
 
   const editor: Editor = {
     minimum,
+    focused,
+    handleGuideFocus,
     ...preferences,
     dragging: !!draft,
     gutterActive: !!draft && store.s.gutter > 0,

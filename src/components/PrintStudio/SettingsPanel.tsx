@@ -33,6 +33,7 @@ import {
   units,
   checkSettings,
 } from './engine/settings';
+import type { MarginField } from './guides/geometry';
 import Numeric from './Numeric';
 import SmartPagination from './SmartPagination';
 import css from './Studio.module.scss';
@@ -55,6 +56,7 @@ const physical: Key[] = [
 interface SettingsPanelProps {
   store: Store;
   panel: 'book' | 'page';
+  onGuideFocus?: (key?: MarginField) => void;
   unit: keyof typeof units;
   setUnit: (unit: keyof typeof units) => void;
 }
@@ -62,12 +64,13 @@ interface SettingsPanelProps {
 export default function SettingsPanel({
   store,
   panel,
+  onGuideFocus,
   unit,
   setUnit,
 }: SettingsPanelProps): JSX.Element {
   const { s, edit, save, restore, remove, name, custom, list } = store;
   const classic = compact(s);
-  const field = (key: Key, label: string) => {
+  const field = (key: Key, label: string, onFocusChange?: (focused: boolean) => void) => {
     const value = s[key];
     const choices = options[key as keyof typeof options];
     const change = (v: string | number | boolean) => edit({ [key]: v });
@@ -184,6 +187,7 @@ export default function SettingsPanel({
         low={min * factor}
         high={max * factor}
         step={step}
+        onFocusChange={onFocusChange}
         onChange={(v) => change(+(v / factor).toFixed(5))}
       />
     );
@@ -199,6 +203,8 @@ export default function SettingsPanel({
     </details>
   );
   if (panel === 'page') {
+    const margin = (key: MarginField, label: string) =>
+      field(key, label, (focused) => onGuideFocus?.(focused ? key : undefined));
     return (
       <div className={css.sections}>
         {group(
@@ -254,14 +260,14 @@ export default function SettingsPanel({
           Scan,
           'Margins',
           <>
-            {field('top', 'Top')}
-            {field('bottom', 'Bottom')}
-            {field('inner', 'Inner')}
-            {field('outer', 'Outer')}
-            {field('gutter', 'Binding gutter')}
-            {field('bleed', 'Bleed')}
-            {field('head', 'Header height')}
-            {field('foot', 'Footer height')}
+            {margin('top', 'Top')}
+            {margin('bottom', 'Bottom')}
+            {margin('inner', 'Inner')}
+            {margin('outer', 'Outer')}
+            {margin('gutter', 'Binding gutter')}
+            {margin('bleed', 'Bleed')}
+            {margin('head', 'Header height')}
+            {margin('foot', 'Footer height')}
           </>,
         )}
         {group(

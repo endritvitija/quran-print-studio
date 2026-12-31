@@ -11,6 +11,7 @@ export default function Numeric({
   high,
   unit,
   onChange,
+  onFocusChange,
 }: {
   id: string;
   label: string;
@@ -20,6 +21,7 @@ export default function Numeric({
   high: number;
   unit: string;
   onChange: (n: number) => void;
+  onFocusChange?: (focused: boolean) => void;
 }) {
   const [draft, set] = useState<string | null>(null);
   return (
@@ -34,7 +36,11 @@ export default function Numeric({
           max={high}
           step={step}
           value={draft ?? +value.toFixed(3)}
-          onBlur={() => set(null)}
+          onFocus={() => onFocusChange?.(true)}
+          onBlur={() => {
+            set(null);
+            onFocusChange?.(false);
+          }}
           onChange={(e) => {
             const raw = e.target.value;
             set(raw);

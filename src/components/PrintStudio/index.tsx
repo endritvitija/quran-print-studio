@@ -240,7 +240,7 @@ export default function Studio() {
           />
         </GuideContext.Provider>
         <Sidebar panel="page" open={panels.page} close={() => toggle('page')}>
-          <SettingsPanel panel="page" {...settings} />
+          <SettingsPanel panel="page" {...settings} onGuideFocus={editor.handleGuideFocus} />
         </Sidebar>
       </div>
       <footer className={css.status}>

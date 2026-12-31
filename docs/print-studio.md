@@ -53,6 +53,9 @@ gaps. Moving them leaves the top and bottom margins unchanged.
   **G** outside a field to cycle through the three modes. Guide preferences stay in this browser.
   **Lock guides** leaves the sidebar available. **Reset margins** restores the selected preset's
   four margins and gutter in one edit.
+- Focus a field under **Margins** to highlight its guide in blue on each preview page. The
+  measurement follows your edits until focus leaves the field. **Bleed** highlights the trim
+  boundary. The **Hidden** guide setting also hides these highlights.
 - Drag in 0.5 mm steps. Hold **Alt/Option** for 0.1 mm or **Shift** for 1 mm. Turn off snapping for
   0.1 mm by default. Measurements on the paper use millimeters in every document unit.
 - Double-click a guide or focus it and press **Enter** to type a measurement. Arrow keys adjust a

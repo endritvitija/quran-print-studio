@@ -41,6 +41,54 @@ async function drag(page: Page, target: Locator, dx: number, dy: number, n = 1) 
   await expect(page.getByRole('tooltip')).toContainText('step');
 }
 
+test('focused margin inputs highlight the corresponding live page guides', async ({
+  page,
+}, info) => {
+  const top = field(page, 'Top');
+  const guide = slider(page, 'Top margin');
+  const tip = sheet(page).getByRole('tooltip');
+  await top.click();
+  await expect(tip).toHaveText('Top margin · 12 mm');
+  const border = () => guide.evaluate((node) => getComputedStyle(node, '::before').borderTop);
+  expect(await border()).toContain('solid rgb(59, 130, 246)');
+  const before = (await guide.boundingBox())!;
+  await top.fill('10');
+  await expect(tip).toHaveText('Top margin · 10 mm');
+  expect((await guide.boundingBox())!.y).toBeLessThan(before.y);
+  await expect(page.getByRole('status')).toHaveText('Preview checked');
+  await expect(top).toBeFocused();
+  await page.screenshot({ path: info.outputPath('focused-top.png') });
+  await top.press('Tab');
+  await expect(tip).toHaveText('Bottom margin · 14 mm');
+  expect(await border()).toContain('dashed');
+  await field(page, 'Header height').focus();
+  await expect(tip).toHaveText('Header height · 6 mm');
+  await field(page, 'Footer height').focus();
+  await expect(tip).toHaveText('Footer height · 7 mm');
+  await field(page, 'Binding gutter').fill('0');
+  await expect(tip).toHaveText('Binding gutter · 0 mm');
+  await field(page, 'Bleed').focus();
+  await expect(tip).toHaveText('Bleed · 0 mm');
+  await field(page, 'Bleed').fill('3');
+  await expect(tip).toHaveText('Bleed · 3 mm');
+  await field(page, 'Bleed').blur();
+  await expect(tip).toHaveCount(0);
+  await page.getByTitle('Facing').click();
+  await field(page, 'Inner').focus();
+  await expect(tip).toHaveText('Inner margin · 16 mm');
+  await expect(sheet(page, 2).getByRole('tooltip')).toHaveText('Inner margin · 16 mm');
+  await expect(sheet(page, 2).getByRole('slider', { name: 'Inner margin' })).toHaveAttribute(
+    'aria-valuenow',
+    '16',
+  );
+  await page.screenshot({ path: info.outputPath('focused-facing.png') });
+  await page.getByTitle('Show guides').click();
+  await page.getByLabel('Page guides').selectOption('Hidden');
+  await page.getByTitle('Show guides').click();
+  await top.focus();
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+});
+
 test('dragging margins, reservations, gutter and corners syncs live and cancels cleanly', async ({
   page,
 }, info) => {

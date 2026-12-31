@@ -16,13 +16,30 @@ const band = (line: Line): CSSProperties => ({
   [line.axis === 'x' ? 'width' : 'height']: percent(Math.abs(line.position - line.origin)),
 });
 
+function tipPosition({ axis, position }: Line): CSSProperties {
+  const distance = `calc(${percent(Math.min(position, 1 - position))} + 12px)`;
+  if (axis === 'x') {
+    return {
+      [position < 0.5 ? 'left' : 'right']: distance,
+      top: 0,
+      transform: 'translateY(-50%)',
+    };
+  }
+  return {
+    [position < 0.5 ? 'top' : 'bottom']: distance,
+    left: '50%',
+    transform: 'translateX(-50%)',
+  };
+}
+
 export default function PageGuides({ box }: { box: ReturnType<typeof geometry> }): JSX.Element {
-  const { live, mode, minimum, dragging, gutterActive, locked, measurements } =
+  const { live, mode, minimum, dragging, gutterActive, locked, measurements, focused } =
     useContext(GuideContext)!;
-  const items = handles(live, box, gutterActive);
+  const items = handles(live, box, gutterActive, focused);
   const { root, tip, events, apply, close, active } = useGuideDrag(items, box);
-  const selected = items.find((item) => item.id === tip?.handle.id);
-  const visible = mode === 'Always visible' || !!tip || dragging;
+  const selected = items.find((item) => item.id === (tip?.handle.id ?? focused));
+  const showBleed = !tip && focused === 'bleed';
+  const visible = mode === 'Always visible' || !!selected || showBleed || dragging;
   return (
     <div
       ref={root}
@@ -33,6 +50,16 @@ export default function PageGuides({ box }: { box: ReturnType<typeof geometry> }
       data-restricted={!!tip?.warning}
       data-always={mode === 'Always visible'}
     >
+      {showBleed && (
+        <div
+          className={css.trim}
+          style={{ inset: `${percent(box.bleed / box.h)} ${percent(box.bleed / box.w)}` }}
+        >
+          <div role="tooltip" className={`${css.tip} ${css.fieldTip}`}>
+            {`Bleed · ${+live.bleed.toFixed(1)} mm`}
+          </div>
+        </div>
+      )}
       {items.map((item) => {
         const [line, second] = item.lines;
         const { key, axis, position } = line;
@@ -88,6 +115,15 @@ export default function PageGuides({ box }: { box: ReturnType<typeof geometry> }
             >
               <span />
             </div>
+            {highlight && !tip && (
+              <div
+                role="tooltip"
+                className={`${css.tip} ${css.fieldTip}`}
+                style={tipPosition(line)}
+              >
+                {`${item.label} · ${+live[key].toFixed(1)} mm`}
+              </div>
+            )}
           </div>
         );
       })}
