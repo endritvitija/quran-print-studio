@@ -15,7 +15,8 @@ export default function useJob(s: Settings, scope: Scope) {
   const [status, progress] = useState('Loading fonts…');
   const [error, fail] = useState('');
   const [busy, busySet] = useState(true);
-  const [showFull, show] = useState(false);
+  const fullScope = useRef<Scope>();
+
   const [layouts, setLayouts] = useState<Comparison>();
   const [comparison, compare] = useState<Awaited<ReturnType<typeof optimize>>>();
   const active = useRef<AbortController>();
@@ -67,7 +68,7 @@ export default function useJob(s: Settings, scope: Scope) {
           if (scope.end > result.pages.length) {
             throw Error(`Choose a range within pages 1–${result.pages.length}.`);
           }
-          show(all);
+          fullScope.current = all ? scope : undefined;
           setBook({ ...result, settings: s });
         }
         if (!all && (selected || !result.exact)) {
@@ -91,7 +92,7 @@ export default function useJob(s: Settings, scope: Scope) {
     setApprox(undefined);
     busySet(true);
     progress('Updating…');
-    scheduled.current = setTimeout(() => refresh(), 260);
+    scheduled.current = setTimeout(() => refresh(fullScope.current === scope), 260);
     return () => {
       clearTimeout(scheduled.current);
       active.current?.abort();
@@ -132,7 +133,7 @@ export default function useJob(s: Settings, scope: Scope) {
     });
   return {
     book,
-    showFull,
+    showFull: fullScope.current === scope,
     approx,
     exact,
     status,

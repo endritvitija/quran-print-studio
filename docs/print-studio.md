@@ -40,6 +40,27 @@ Open [the studio](http://localhost:3000/) in Chromium. The same editor is availa
    compresses PDF objects. Print at actual size with extra browser/printer scaling disabled. When
    bleed is enabled the trim box specifies the finished book size.
 
+## Adjust margins on the page
+
+Move the pointer onto the paper to see its boundaries. Drag a line to adjust a margin, header,
+footer or binding gutter. The four corner handles adjust two margins together. A blue band at the
+spine marks the gutter when its value is above zero. The adjacent inner guide changes only the inner
+margin. The dashed header and footer guides follow the content area, including the reserved label
+gaps. Moving them leaves the top and bottom margins unchanged.
+
+- The ruler button opens **Page guides**. Choose **Auto**, **Always visible** or **Hidden**. Press
+  **G** outside a field to cycle through the three modes. Guide preferences stay in this browser.
+  **Lock guides** leaves the sidebar available. **Reset margins** restores the selected preset's
+  four margins and gutter in one edit.
+- Drag in 0.5 mm steps. Hold **Alt/Option** for 0.1 mm or **Shift** for 1 mm. Turn off snapping for
+  0.1 mm by default. Measurements on the paper use millimeters in every document unit.
+- Double-click a guide or focus it and press **Enter** to type a measurement. Arrow keys adjust a
+  focused guide. Press **Escape** to cancel. **Ctrl/Cmd+Z** undoes one drag, including a corner
+  resize. Add **Shift** to redo it.
+- The visible sheets show a provisional layout during a drag. Release to recalculate pagination and
+  validate the book. If the new measurements cannot accommodate the text, the studio restores the
+  previous settings. Guides and handles never appear in the PDF.
+
 ## Smart Pagination
 
 Open **Smart Pagination** in **Book settings**. The default **Balanced** mode allows a 2% increase.

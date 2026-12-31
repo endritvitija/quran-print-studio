@@ -1,0 +1,229 @@
+.overlay {
+  --blue: #3b82f6;
+  --weight: 1.5px;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  &[data-active='true'] {
+    --blue: #2563eb;
+    --weight: 2px;
+    transition: none;
+  }
+  &[data-restricted='true'] {
+    --blue: #dc2626;
+  }
+}
+article:hover .overlay,
+.overlay[data-visible='true'],
+.overlay:focus-within {
+  opacity: 1;
+}
+.line,
+.corner {
+  position: absolute;
+  touch-action: none;
+  pointer-events: auto;
+  outline: 0;
+  z-index: 1;
+}
+.line::before,
+.line span,
+.corner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.line::before {
+  border: 0 dashed #94a3b886;
+}
+[data-axis='x'] {
+  .line {
+    inset-block: 0;
+    inline-size: 14px;
+    transform: translateX(-50%);
+    &::before {
+      inline-size: 0;
+      border-inline-start-width: 1px;
+    }
+  }
+  .band {
+    inset-block: 0;
+  }
+  .dimension {
+    inline-size: 100%;
+    inset-block-start: 38%;
+    block-size: 8px;
+    border-inline: 1px solid;
+    &::before {
+      block-size: 1px;
+      inline-size: 100%;
+    }
+    b {
+      inset-block-start: 12px;
+    }
+  }
+}
+[data-axis='y'] {
+  .line {
+    inset-inline: 0;
+    block-size: 14px;
+    transform: translateY(-50%);
+    &::before {
+      block-size: 0;
+      border-block-start-width: 1px;
+    }
+  }
+  .band {
+    inset-inline: 0;
+  }
+  .dimension {
+    block-size: 100%;
+    inset-inline-start: 22%;
+    inline-size: 8px;
+    border-block: 1px solid;
+    &::before {
+      inline-size: 1px;
+      block-size: 100%;
+    }
+    b {
+      inset-inline-start: 12px;
+    }
+  }
+}
+.band {
+  position: absolute;
+  background: rgba(37, 99, 235, 0.055);
+}
+.dimension {
+  color: var(--blue);
+  position: absolute;
+  display: grid;
+  place-items: center;
+  &::before {
+    content: '';
+    background: currentColor;
+  }
+  b {
+    position: absolute;
+    background: #ffffffeb;
+    padding: 1px 3px;
+    border-radius: 3px;
+    font: 600 11px StudioFigtree, sans-serif;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+.corner {
+  inline-size: 14px;
+  block-size: 14px;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+.line span,
+.corner::before {
+  box-sizing: border-box;
+  inline-size: 8px;
+  block-size: 8px;
+  background: white;
+  border: 1.5px solid var(--blue);
+  border-radius: 2px;
+  opacity: 0;
+}
+.region[data-gutter='true'] {
+  .line::before {
+    border-color: #3b82f680;
+  }
+  .line span {
+    opacity: 0.65;
+    inset-block-end: 50%;
+  }
+}
+.region[data-highlight='true'] {
+  .line::before {
+    border-color: var(--blue);
+    border-style: solid;
+  }
+  &[data-axis='x'] .line::before {
+    border-inline-start-width: var(--weight);
+  }
+  &[data-axis='y'] .line::before {
+    border-block-start-width: var(--weight);
+  }
+  .line span {
+    opacity: 1;
+  }
+}
+.overlay[data-always='true'] .corner::before,
+.corner[data-highlight='true']::before {
+  opacity: 1;
+}
+.tip {
+  position: fixed;
+  z-index: 9999;
+  background: #2563eb;
+  color: #fff;
+  font: 550 12px/1.4 StudioFigtree, sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 9px;
+  border-radius: 5px;
+  box-shadow: 0 2px 8px #13254324;
+  max-inline-size: min(250px, 95vw);
+  pointer-events: none;
+  small {
+    display: block;
+    opacity: 0.85;
+  }
+  &[data-warning='true'] {
+    background: #b91c1c;
+  }
+  &[data-editing='true'] {
+    pointer-events: auto;
+    padding: 10px;
+    form,
+    label {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    form {
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    input,
+    button {
+      color: #19292d;
+      background: white;
+      border: none;
+      border-radius: 4px;
+      padding: 4px;
+      font: inherit;
+    }
+    input {
+      inline-size: 60px;
+    }
+    button {
+      cursor: pointer;
+      padding-inline: 8px;
+    }
+  }
+}
+@media print {
+  .overlay,
+  .tip {
+    display: none !important;
+  }
+}
+.overlay[data-locked='true'] {
+  .corner,
+  .line {
+    pointer-events: none;
+  }
+  .corner::before,
+  .line span {
+    display: none;
+  }
+}

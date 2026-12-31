@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 /* eslint-disable i18next/no-literal-string -- The print editor uses English controls alongside Albanian book content. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import {
   BookOpen,
@@ -11,13 +11,15 @@ import {
   Minus,
   Plus,
   ScanLine,
-  Settings2,
+  Ruler,
   GalleryVertical,
   ChevronDown,
 } from 'lucide-react';
 
 import { Page } from './engine/paginate';
 import { Settings, geometry, pixels } from './engine/settings';
+import { GuideContext } from './guides/editor';
+import GuideOptions from './guides/GuideOptions';
 import Sheet from './Sheet';
 import css from './Studio.module.scss';
 
@@ -43,12 +45,29 @@ export default function Preview({
   error: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { mode, dragging } = useContext(GuideContext)!;
+  const menu = useRef<HTMLDivElement>(null);
   const [view, setView] = useState('Single');
   const [fit, setFit] = useState('Fit page');
   const [size, resize] = useState([0, 0]);
   const [factor, set] = useState(1);
   const [guides, toggle] = useState<string[]>(['Warnings']);
   const [tools, show] = useState(false);
+  useEffect(() => {
+    if (!tools) return undefined;
+    const dismiss = (e: PointerEvent) => {
+      if (!menu.current?.contains(e.target as Node)) show(false);
+    };
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') show(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', close);
+    };
+  }, [tools]);
   const facing = view === 'Facing';
   const scroll = view === 'Continuous';
   const { w, h } = geometry(s);
@@ -140,7 +159,7 @@ export default function Preview({
             <Plus size={15} />
           </button>
         </div>
-        <div className={css.group}>
+        <div className={css.group} ref={menu}>
           <button
             type="button"
             aria-label="Show guides"
@@ -148,7 +167,7 @@ export default function Preview({
             aria-pressed={tools}
             onClick={() => show(!tools)}
           >
-            <Settings2 size={17} />
+            <Ruler size={17} />
           </button>
           <button
             type="button"
@@ -162,30 +181,34 @@ export default function Preview({
           >
             <Fullscreen size={17} />
           </button>
+          {tools && (
+            <div className={css.popover}>
+              <GuideOptions />
+              {['Margins', 'Content', 'Rows', 'Warnings'].map((g) => (
+                <label htmlFor={`guide-${g}`} key={g} className={css.check}>
+                  <input
+                    id={`guide-${g}`}
+                    type="checkbox"
+                    checked={guides.includes(g)}
+                    onChange={() =>
+                      toggle(guides.includes(g) ? guides.filter((v) => v !== g) : [...guides, g])
+                    }
+                  />
+                  {g}
+                </label>
+              ))}
+            </div>
+          )}
         </div>
-        {tools && (
-          <div className={css.popover}>
-            {['Margins', 'Content', 'Rows', 'Warnings'].map((g) => (
-              <label htmlFor={`guide-${g}`} key={g} className={css.check}>
-                <input
-                  id={`guide-${g}`}
-                  type="checkbox"
-                  checked={guides.includes(g)}
-                  onChange={() =>
-                    toggle(guides.includes(g) ? guides.filter((v) => v !== g) : [...guides, g])
-                  }
-                />
-                {g}
-              </label>
-            ))}
-          </div>
-        )}
       </div>
       <div
         className={css.canvas}
+        data-dragging={dragging}
         ref={ref}
         onScroll={(e) => {
-          if (scroll) go(Math.min(pages.length - 1, Math.round(e.currentTarget.scrollTop / step)));
+          if (scroll && !dragging) {
+            go(Math.min(pages.length - 1, Math.round(e.currentTarget.scrollTop / step)));
+          }
         }}
       >
         {!pages.length ? (
@@ -208,7 +231,7 @@ export default function Preview({
                 page={p}
                 s={s}
                 scale={scale}
-                guides={guides}
+                guides={mode === 'Hidden' ? [] : guides}
                 leftPage={paired ? index === leftIndex : undefined}
               />
             ))}
@@ -216,7 +239,9 @@ export default function Preview({
         )}
       </div>
       {error ||
-        (!!warning && guides.includes('Warnings') && <div className={css.warn}>{warning}</div>)}
+        (mode !== 'Hidden' && !!warning && guides.includes('Warnings') && (
+          <div className={css.warn}>{warning}</div>
+        ))}
       <div className={css.pager}>
         <button
           type="button"

@@ -56,7 +56,17 @@ export function usePresets() {
   const edit = (patch: Partial<Settings>) => {
     back([...past.slice(-49), s]);
     ahead([]);
-    set({ ...state, value: { ...s, ...patch } });
+    const value = { ...s, ...patch };
+    set({ ...state, value });
+    // A guide edit may fail the asynchronous whole-book layout check.
+    return {
+      value,
+      rollback: () => {
+        set(state);
+        back(past);
+        ahead(future);
+      },
+    };
   };
   const select = (key: string) => {
     set({ ...state, name: key, value: list[key] });

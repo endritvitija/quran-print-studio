@@ -90,7 +90,7 @@ test('equal binding and outer margins block export until corrected', async ({ pa
   await page.getByLabel('Outer', { exact: true }).fill('18');
   await expect(page.getByRole('main').getByRole('alert')).toContainText('inner margin');
   await expect(page.getByTitle('Export PDF')).toBeDisabled();
-  await page.getByLabel('Binding gutter').fill('3');
+  await page.getByRole('spinbutton', { name: 'Binding gutter' }).fill('3');
   await expect(page.getByTitle('Export PDF')).toBeEnabled();
 });
 

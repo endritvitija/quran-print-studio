@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 /* eslint-disable i18next/no-literal-string -- The print editor uses English controls alongside Albanian book content. */
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
 
 import {
   BookOpen,
@@ -22,6 +22,7 @@ import LayoutReport from './Comparison';
 import { stats } from './engine/book';
 import { fontCss } from './engine/measure';
 import { compact, geometry, units } from './engine/settings';
+import { GuideContext, useGuideEditor } from './guides/editor';
 import PaginationStats from './PaginationStats';
 import Preview from './Preview';
 import ScopeForm, { initial, scopeLabel } from './Scope';
@@ -53,9 +54,10 @@ export default function Studio() {
   const [modal, dialog] = useState('');
   const { panels, toggle } = useSidebars();
   const [unit, setUnit] = useState<keyof typeof units>('mm');
-  const settings = { store, unit, setUnit };
   const job = useJob(s, scope);
-  const { book, exact, approx, error, status, busy, cancel, comparison, compare } = job;
+  const { exact, approx, error, status, busy, cancel, comparison, compare } = job;
+  const { book, editor, display, rejection } = useGuideEditor(store, job.book, error);
+  const settings = { store: display, unit, setUnit };
   const inRange = scope.selection.from !== 1001 || scope.selection.to !== 114006;
   const full = job.showFull && !inRange && !scope.end;
   const until = scope.end || (!inRange && !full ? scope.limit : undefined);
@@ -68,9 +70,22 @@ export default function Studio() {
   const current = Math.max(0, Math.min(pageIndex, pages.length - 1));
   const number = pages[current]?.n || 1;
   const pop = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    go(0);
-  }, [scope, full]);
+  const previous = useRef({ pages, scope, full, current });
+  useLayoutEffect(() => {
+    const last = previous.current;
+    previous.current = { pages, scope, full, current };
+    if (last.scope !== scope || last.full !== full) {
+      go(0);
+    } else if (last.pages !== pages && current > 0) {
+      const anchor = last.pages[last.current]?.rows[0]?.cells[0].word.index;
+      if (anchor === undefined) return;
+      const target = pages.findIndex((page) => {
+        const end = page.rows.at(-1)?.cells.at(-1)?.word.index;
+        return end !== undefined && end >= anchor;
+      });
+      go(target < 0 ? pages.length - 1 : target);
+    }
+  }, [pages, scope, full, current]);
   useEffect(() => {
     if (modal || comparison || job.layouts) pop.current?.showModal();
     else pop.current?.close();
@@ -81,6 +96,7 @@ export default function Studio() {
     job.setLayouts(undefined);
   };
   const checked =
+    !editor.dragging &&
     book &&
     book.settings === s &&
     book.selection.from === scope.selection.from &&
@@ -193,28 +209,36 @@ export default function Studio() {
             </button>
           </div>
         </Sidebar>
-        <Preview
-          pages={pages}
-          s={book?.settings ?? list[name]}
-          current={current}
-          go={go}
-          scope={full ? 'Full book' : scopeLabel(scope)}
-          open={() => dialog('Preview range')}
-          zoom={setZoom}
-          warning={issues.find((v) => v.n === number)?.message || ''}
-          error={
-            error && (
-              <div role="alert" className={css.error}>
-                <AlertTriangle size={17} />
-                {error}
-                {book && ' Showing previous layout.'}
-                <button type="button" onClick={() => job.refresh()}>
-                  Retry
-                </button>
-              </div>
-            )
-          }
-        />
+        <GuideContext.Provider value={editor}>
+          <Preview
+            pages={pages}
+            s={book?.settings ?? list[name]}
+            current={current}
+            go={go}
+            scope={full ? 'Full book' : scopeLabel(scope)}
+            open={() => dialog('Preview range')}
+            zoom={setZoom}
+            warning={issues.find((v) => v.n === number)?.message || ''}
+            error={
+              rejection ? (
+                <div className={css.error} role="alert">
+                  Adjustment reverted. {rejection}
+                </div>
+              ) : (
+                error && (
+                  <div role="alert" className={css.error}>
+                    <AlertTriangle size={17} />
+                    {error}
+                    {book && ' Showing previous layout.'}
+                    <button type="button" onClick={() => job.refresh()}>
+                      Retry
+                    </button>
+                  </div>
+                )
+              )
+            }
+          />
+        </GuideContext.Provider>
         <Sidebar panel="page" open={panels.page} close={() => toggle('page')}>
           <SettingsPanel panel="page" {...settings} />
         </Sidebar>
