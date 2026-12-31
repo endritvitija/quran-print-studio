@@ -2,6 +2,7 @@
 import { printedPage, surahName } from './labels';
 import { first, heading, hasBismillah, intro, opening, Page, prayer } from './paginate';
 import { compact, separator, geometry, pt, Settings } from './settings';
+import { latinBaseline } from './surahCalligraphy';
 import { v2 } from './v2';
 
 type TextKind = 'surah' | 'ar' | 'sq' | 'label' | 'number' | 'title' | 'verse' | 'borderLabel';
@@ -62,7 +63,7 @@ export function draw(page: Page, settings: Settings, box = geometry(settings, pa
         throw Error(`Page ${page.n} is too narrow for the surah heading. Increase the page width.`);
       }
       const cy = cursor + heading(s) / 2;
-      marks.push(['surah', center, cy + size * 0.34, size, name, word.c]);
+      marks.push(['surah', center, cy + size * latinBaseline, size, name, word.c]);
       cursor += heading(s);
     }
     if (s.bismillah && hasBismillah(word)) {

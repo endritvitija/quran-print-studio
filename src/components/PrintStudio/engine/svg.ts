@@ -5,6 +5,7 @@ import { arabicSurahName, surahGlyph } from './labels';
 import { family, arabicFace } from './measure';
 import { divider, frame, ink } from './ornament';
 import { compact, geometry, Settings } from './settings';
+import { surahCalligraphy } from './surahCalligraphy';
 import { pageFace, pageFile, v2 } from './v2';
 
 const escapeText = (text: string) =>
@@ -62,14 +63,16 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
       if (kind === 'surah') {
         const chapter = sourcePage ?? 0;
         const name = surahGlyph(chapter);
-        // Only the transliteration has separate letters. Each Arabic name is one glyph.
+        const { arabicSize, advance, dy } = surahCalligraphy(chapter, size);
         return `<text x="${x}" y="${y}" direction="ltr" fill="${black}" font-family="${family(
           s.latin,
-        )}" font-weight="600" font-size="${size}"><tspan letter-spacing="0.045em">${escapeText(
-          text,
-        )}</tspan><tspan dx="${size * 0.75}" dy="${size * 0.16}" font-family="${family(
+        )}" font-weight="600" font-size="${size}"><tspan>${escapeText(text)}</tspan><tspan dx="${
+          size * 0.45
+        }" dy="${num(dy)}" font-family="${family(
           'SurahNames',
-        )}" font-weight="400" font-size="${size * 1.7}" role="img" aria-label="${arabicSurahName(
+        )}" font-weight="400" font-size="${arabicSize}" textLength="${num(
+          advance,
+        )}" lengthAdjust="spacingAndGlyphs" role="img" aria-label="${arabicSurahName(
           chapter,
         )}">${name}</tspan></text>`;
       }

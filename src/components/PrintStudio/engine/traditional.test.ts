@@ -63,10 +63,11 @@ it('keeps the opening name separate from the running label and scales the Bismil
   expect(opening[1]).toBeCloseTo(heading[1]);
   expect(opening[3]).toBeCloseTo(plain.size * 1.3);
   const output = svg(marks, plain);
-  expect(output).toContain('aria-label="البقرة"');
   expect(draw(page, { ...plain, headers: false }).some(([kind]) => kind === 'surah')).toBe(false);
   expect(output).toContain('preserveAspectRatio="xMidYMid meet"');
-  expect(output).not.toContain('textLength=');
+  expect(svg([opening], plain)).not.toContain('textLength=');
+  expect(output).toContain('<tspan>El-Bekare</tspan>');
+  expect(output).toContain('lengthAdjust="spacingAndGlyphs" role="img" aria-label="البقرة"');
   expect(output).toContain(`aria-label="${basmala}"`);
 });
 it('still allows optional header details and reserves extra lines for short surahs', async () => {
