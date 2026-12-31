@@ -188,8 +188,8 @@ export default function SettingsPanel({
       />
     );
   };
-  const group = (Icon: LucideIcon, title: string, children: React.ReactNode, open = false) => (
-    <details name={`${panel}-settings`} open={open}>
+  const group = (Icon: LucideIcon, title: string, children: React.ReactNode) => (
+    <details name={panel === 'book' ? 'book-settings' : undefined}>
       <summary>
         <Icon size={16} />
         {title}
@@ -249,7 +249,6 @@ export default function SettingsPanel({
             )}
             {field('duplex', 'Mirror margins for two-sided printing')}
           </>,
-          true,
         )}
         {group(
           Scan,

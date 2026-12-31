@@ -199,10 +199,7 @@ test('physical drag distances survive zoom, fullscreen, and left-to-right facing
   await page.getByText('Document', { exact: true }).click();
   await page.getByLabel('Binding', { exact: true }).selectOption('Left to right');
   await expect(page.getByRole('status')).toHaveText('Preview checked', { timeout: 90000 });
-  await page
-    .getByRole('complementary', { name: 'Page settings' })
-    .getByText('Margins', { exact: true })
-    .click();
+  await expect(field(page, 'Inner')).toBeVisible();
   await page.getByTitle('Facing').click();
   await drag(page, slider(page, 'Inner margin', 2), 5, 0, 2);
   await expect(field(page, 'Inner')).toHaveValue('21');

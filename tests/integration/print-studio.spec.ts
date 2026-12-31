@@ -76,6 +76,7 @@ test('facing pages put the wider margins at the spine in both binding directions
   await page.getByTitle('Single').click();
   await expect(page.locator('article')).toHaveAttribute('aria-label', 'Book page 2');
   await page.getByTitle('Facing').click();
+  await page.getByText('Document', { exact: true }).click();
   await page.getByLabel('Binding', { exact: true }).selectOption('Left to right');
   await expect(page.getByRole('status')).toHaveText('Preview checked');
   await checkSpread(1, 2);
@@ -105,23 +106,30 @@ test('book and page settings open independently and preserve edits', async ({ pa
   expect((await book.boundingBox())!.x).toBeLessThan((await preview.boundingBox())!.x);
   expect((await paper.boundingBox())!.x).toBeGreaterThan((await preview.boundingBox())!.x);
   await book.getByText('Optimization', { exact: true }).click();
-  await expect(openSections).toHaveText(['Document']);
+  await expect(openSections).toHaveCount(0);
+  await paper.getByText('Document', { exact: true }).click();
   await units.selectOption('in');
   await expect(book.locator('label').filter({ hasText: 'Min margin' })).toContainText('in');
   await margins.click();
-  await expect(openSections).toHaveText(['Margins']);
-  await margins.press('Enter');
-  await expect(openSections).toHaveCount(0);
+  await expect(openSections).toHaveText(['Document', 'Margins']);
   await paper.getByText('Spacing', { exact: true }).click();
+  await expect(openSections).toHaveText(['Document', 'Margins', 'Spacing']);
+  await margins.press('Enter');
+  await expect(openSections).toHaveText(['Document', 'Spacing']);
   await expect(paper.getByLabel('Row gap', { exact: true })).toBeVisible();
   await expect(book.locator('details[open] summary')).toHaveText(['Optimization']);
   await paper.getByRole('button', { name: 'Close page settings' }).click();
   await expect(paper).toBeHidden();
   await expect(book).toBeVisible();
   await page.getByRole('button', { name: 'Toggle page settings' }).click();
-  await expect(openSections).toHaveText(['Spacing']);
-  await paper.getByText('Document', { exact: true }).click();
+  await expect(openSections).toHaveText(['Document', 'Spacing']);
+  await paper.getByRole('button', { name: 'Expand all' }).click();
+  await expect(openSections).toHaveText(['Document', 'Margins', 'Spacing']);
+  await paper.getByRole('button', { name: 'Collapse all' }).click();
+  await expect(openSections).toHaveCount(0);
+  await paper.getByRole('button', { name: 'Expand all' }).click();
   await expect(units).toHaveValue('in');
+  await expect(book.locator('details[open] summary')).toHaveText(['Optimization']);
 });
 
 test('narrow screens switch between settings without covering both sides', async ({ page }) => {
@@ -185,6 +193,7 @@ test('first six generated pages are stable through zoom, full pagination and ran
 test('small fixed layout rejects overflow and original layout can fit larger paper', async ({
   page,
 }) => {
+  await page.getByText('Document', { exact: true }).click();
   await page.getByLabel('Book format').selectOption('A5');
   await page.getByLabel('Binding', { exact: true }).selectOption('Left to right');
   await page.getByText('Layout', { exact: true }).first().click();

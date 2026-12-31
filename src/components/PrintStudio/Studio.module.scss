@@ -170,6 +170,11 @@
   font-size: 15px;
   font-weight: 650;
   border-block-end: 1px solid var(--line);
+  .toggleAll {
+    margin-inline-start: auto;
+    color: var(--green);
+    font-size: 12px;
+  }
 }
 .sections {
   min-block-size: 0;
