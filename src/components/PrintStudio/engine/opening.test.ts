@@ -46,21 +46,42 @@ it('centers all 114 surah endings, including consecutive surahs on the same page
   expect(validate(pages, book, settings, measure, true).count).toBe(book.length);
 });
 
-it('centers just the last line of each opening page with Smart alignment', async () => {
+it.each([defaults, traditionalPreset, { ...defaults, justify: 'Center' }])(
+  'rounds and centers both dedicated openings with $justify alignment in $mode',
+  async (settings) => {
+    const { width } = geometry(settings);
+    const pages = await layout(settings);
+    expect(pages[0].rows.map((r) => r.cells.length)).toEqual([4, 4, 5, 5, 5, 4, 2]);
+    expect(pages[1].rows.map((r) => r.cells.length)).toEqual([7, 6, 7, 8, 6, 2]);
+    pages.slice(0, 2).forEach(({ rows }) => {
+      rows.forEach(({ cells }) => {
+        expect(cells.at(-1)!.x).toBeCloseTo(width - cells[0].x - cells[0].width);
+      });
+      expect(rows[0].used).toBeLessThan(rows[2].used);
+      expect(rows.at(-1)!.used).toBeLessThan(rows.at(-2)!.used);
+      expect(rows.at(-2)!.used).toBeLessThan(rows[2].used);
+    });
+    expect(validate(pages, words, settings, measure, true).count).toBe(words.length);
+  },
+);
+
+it('respects explicit right alignment and leaves later pages unchanged', async () => {
   const settings = { ...defaults, maxGap: defaults.minGap };
   const { width } = geometry(settings);
-  const smart = await layout(settings);
   const right = await layout({ ...settings, justify: 'Right' });
-  smart.slice(0, 2).forEach(({ rows }, i) => {
-    expect(rows.slice(0, -1)).toEqual(right[i].rows.slice(0, -1));
-    const last = rows[rows.length - 1];
-    const leftSpace = last.cells[last.cells.length - 1].x;
-    const rightSpace = width - last.cells[0].x - last.cells[0].width;
-    expect(leftSpace).toBeGreaterThan(0);
-    expect(rightSpace).toBeCloseTo(leftSpace);
-    expect(right[i].rows[rows.length - 1].cells.at(-1)!.x).toBeCloseTo(2 * leftSpace);
+  right.slice(0, 2).forEach(({ rows }) => {
+    rows.forEach(({ cells }) => expect(cells[0].x + cells[0].width).toBeCloseTo(width));
   });
-  expect(smart.slice(2)).toEqual(right.slice(2));
+  expect((await layout(settings)).slice(2)).toEqual(right.slice(2));
+});
+
+it('reflows the complete openings when the rounded rows exceed the row limit', async () => {
+  const settings = { ...defaults, mode: 'Fixed lines', rows: 5 };
+  const pages = await layout(settings);
+  expect(pages[0].rows.length).toBeLessThanOrEqual(5);
+  expect(pages[1].rows.length).toBeLessThanOrEqual(5);
+  expect(first(pages[2].rows[0]).id).toBe('2:6:1');
+  expect(validate(pages, words, settings, measure, true).count).toBe(words.length);
 });
 
 it('keeps continuous flow for standalone selections and when the option is off', async () => {

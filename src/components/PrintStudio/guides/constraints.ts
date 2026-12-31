@@ -1,7 +1,6 @@
-import { compose } from '../engine/compose';
 import { headerMeter, runningHeader } from '../engine/header';
 import { canvasMeasure } from '../engine/measure';
-import { first, intro, Page, placePage, separateOpening } from '../engine/paginate';
+import { composeOpening, first, intro, Page, placePage, separateOpening } from '../engine/paginate';
 import { checkSettings, compact, geometry, limits, pt, Settings } from '../engine/settings';
 
 import type { Field } from './geometry';
@@ -22,7 +21,7 @@ function checkOpenings(pages: Page[], base: Settings): (s: Settings) => boolean 
     const { width, height } = geometry(s);
     if (!cache.has(width)) {
       const required = words.map((group, i) => {
-        const rows = compose(group, s, width, canvasMeasure(s));
+        const rows = composeOpening(group, s, canvasMeasure(s), headerMeter(s));
         if ((s.mode === 'Fixed lines' || (compact(s) && !s.autoRows)) && rows.length > s.rows) {
           return Infinity;
         }

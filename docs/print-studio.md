@@ -109,8 +109,14 @@ their prescribed layout. Intentional openings, blanks and binding sides stay in 
 contains El-Fatiha and the second contains El-Bekare 1–5. Both passages are centered vertically.
 Normal layout resumes at 2:6 on page 3. Side-specific surah starts apply after these pages.
 
-**Smart** alignment centers the last line of every surah and each separate opening page. The Arabic
-words, translations and ayah marker stay together, even when several surahs share a page.
+With **Smart** or **Center** alignment, El-Fatiha uses seven centered rows and El-Bekare uses six.
+The rows widen toward the middle and taper at the bottom. **Adaptive Horizontal Spacing** can widen
+gaps on these two pages to preserve the rounded shape. Lock word spacing to keep the normal maximum.
+If the opening cannot fit the paper or row limit, the studio reflows it within its page. Choose
+**Right** for the regular right-aligned layout.
+
+**Smart** alignment also centers the last line of every surah. The Arabic words, translations and
+ayah marker stay together, even when several surahs share a page.
 
 Turn the option off for continuous flow. Selections starting later than 1:1 keep their usual layout.
 Original Mushaf already uses these page boundaries and keeps its source lines.

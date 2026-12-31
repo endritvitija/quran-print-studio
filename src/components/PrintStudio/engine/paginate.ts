@@ -5,6 +5,7 @@
 import { compose, Row } from './compose';
 import { Header, runningHeader } from './header';
 import { Measure } from './measure';
+import roundedOpening from './opening';
 import { geometry, isLeft, Settings, compact, separator } from './settings';
 import { names, Word } from './source';
 
@@ -187,6 +188,24 @@ export function paginate(
   return pages;
 }
 
+export function composeOpening(
+  words: Word[],
+  s: Settings,
+  measure: Measure,
+  meter?: Measure,
+): Row[] {
+  const { width, height } = geometry(s);
+  if (s.justify === 'Right') return compose(words, s, width, measure);
+  const rows = roundedOpening(words, s, width, measure);
+  const limited = s.mode === 'Fixed lines' || (compact(s) && !s.autoRows);
+  if (rows && (!limited || rows.length <= s.rows)) {
+    const n = words[0].page;
+    const header = meter && runningHeader(rows, s, n, meter);
+    if (placePage(rows, s, n, header, true).used <= height) return rows;
+  }
+  return compose(words, { ...s, justify: 'Center' }, width, measure);
+}
+
 // Commit only the front of each lookahead window. Fetch boundaries never become line breaks.
 export async function build(
   words: Word[],
@@ -219,7 +238,10 @@ export async function build(
       end += 1;
     }
     if (end === words.length && !complete) break;
-    const window = compose(words.slice(i, end), s, width, measure);
+    const batch = words.slice(i, end);
+    const window = dedicated
+      ? composeOpening(batch, s, measure, meter)
+      : compose(batch, s, width, measure);
     const stop = !original && end - i === 240 ? i + 165 : end;
     for (const row of window) {
       rows.push(row);
