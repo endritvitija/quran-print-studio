@@ -127,11 +127,9 @@ Choose **B5 — Traditional Word-by-Word** in the preset menu. **El-Bekare · 2:
 reference passage. **First six pages** returns to the book. To use your current paper and type
 sizes, select **Layout → Traditional Compact Mushaf** instead.
 
-- [First six physical pages](../exports/print-studio/Traditional-six.pdf)
-- [Plain opening page](../exports/print-studio/Traditional-plain.png)
-- [El-Bekare 2:17–24](../exports/print-studio/Traditional-2-17-24.pdf)
-- [Preview screenshot](../exports/print-studio/Traditional-reference.png)
-- [Measured comparison](../exports/print-studio/Traditional-comparison.png)
+To create a proof with your current settings, open **Export PDF**. Choose **Generated pages** for
+pages 1–6 or **Ayah range** for the reference passage. The [verification steps](#verification) also
+generate PDFs and screenshots in a temporary folder.
 
 **Traditional style** controls the word palette, verse markers, vector frame, separators and row
 limit. **Spacing** sets the gap between rows around each rule. The rule thickness is reserved

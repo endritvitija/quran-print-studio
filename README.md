@@ -18,11 +18,10 @@ Open [Print Studio](http://localhost:3000/). The original
 [/print-studio](http://localhost:3000/print-studio) address also works. Choose **B5 — Traditional
 Word-by-Word** for the Quran border. Open **Book labels** to rename a surah or xhuz and set the
 starting page number. Smart, Fixed lines and Original Mushaf layouts are also available. The preview
-starts with six pages. Choose **Generated pages** in the export dialog to print a short proof.
+starts with six pages. To export those pages, choose **Export PDF → Generated pages**, set the range
+to 1–6 and click **Generate PDF**.
 
 - [Layout controls, font provenance and verification](docs/print-studio.md)
-- [Traditional B5 proof](exports/print-studio/Traditional-six.pdf)
-- [El-Bekare 2:17–24](exports/print-studio/Traditional-2-17-24.pdf)
 
 ## Development
 

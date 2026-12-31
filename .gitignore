@@ -79,8 +79,11 @@ keys
 # Specs
 docs/specs
 
-# Generated Print Studio books. Keep the six-page proofs in Git.
-/exports/print-studio/*-complete.pdf
+# Generated books and page previews
+/exports/**/*.pdf
+/exports/**/*.png
+/exports/**/*.jpg
+/exports/**/*.jpeg
 
 # Local source bundle without the original repository history
 /exports/quran-print-studio.tar.gz
