@@ -66,7 +66,8 @@ export function draw(page: Page, settings: Settings, box = geometry(settings, pa
     }
     if (s.bismillah && hasBismillah(word)) {
       const band = prayer(s);
-      marks.push(['bismillah', center, cursor + band / 2, band * 0.8, basmala]);
+      // Match the Arabic letter height independently of the space reserved for the opening.
+      marks.push(['bismillah', center, cursor + band / 2, s.size * 1.3, basmala]);
     }
     row.cells.forEach((cell) => {
       const mid = x + cell.x + (cell.width + cell.marker) / 2;

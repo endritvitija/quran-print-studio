@@ -492,7 +492,7 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   await expect(opening.locator('path')).toHaveCount(13);
   await expect(opening).toHaveCSS('fill', 'rgb(23, 23, 23)');
   expect(box!.width).toBeGreaterThan(paper!.width * 0.26);
-  expect(box!.width).toBeLessThan(paper!.width * 0.43);
+  expect(box!.width).toBeLessThan(paper!.width * 0.35);
   const title = await sheet.getByText('El-Bekare', { exact: true }).boundingBox();
   expect(box!.x + box!.width / 2).toBeCloseTo(title!.x + title!.width / 2, 0);
   expect(box!.y).toBeGreaterThan(title!.y + title!.height);

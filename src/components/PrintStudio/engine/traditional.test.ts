@@ -59,7 +59,7 @@ it('keeps the opening name separate from the running label and scales the Bismil
   expect(labels[3][1]).toBeCloseTo(x + width / 2);
   const opening = marks.find((m) => m[4] === basmala)!;
   expect(opening[1]).toBeCloseTo(labels[3][1]);
-  expect(opening[3]).toBeGreaterThan(plain.size);
+  expect(opening[3]).toBeCloseTo(plain.size * 1.3);
   const output = svg(marks, plain);
   expect(output).toContain('preserveAspectRatio="xMidYMid meet"');
   expect(output).not.toContain('textLength=');
