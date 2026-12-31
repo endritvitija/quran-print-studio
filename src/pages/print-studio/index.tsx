@@ -9,6 +9,12 @@ export default function PrintStudioPage() {
     <>
       <Head>
         <title>Quran Print Studio</title>
+        <link
+          rel="icon"
+          type="image/svg+xml"
+          sizes="any"
+          href="/fonts/quran/hafs/Quran-Print-Studio-Icon-Gold.svg"
+        />
         <meta name="robots" content="noindex" />
       </Head>
       <Studio />
