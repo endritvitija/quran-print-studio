@@ -1,5 +1,6 @@
 /* eslint-disable react-func/max-lines-per-function */
-import { printedPage, surahName } from './labels';
+import { headerMeter } from './header';
+import { printedPage, surahHeading } from './labels';
 import { first, heading, hasBismillah, intro, opening, Page, prayer } from './paginate';
 import { compact, separator, geometry, pt, Settings } from './settings';
 import { latinBaseline } from './surahCalligraphy';
@@ -57,8 +58,10 @@ export function draw(page: Page, settings: Settings, box = geometry(settings, pa
       marks.push(['divider', x, (y + previous.y + previous.height + cursor) / 2, width, '']);
     }
     if (s.headers && opening(word)) {
-      const name = surahName(s, word.c);
-      const size = Math.min(13, s.size * 0.78, width / Math.max(18, name.length + 5));
+      const name = surahHeading(s, word.c);
+      // Measure the full Latin caption in em and reserve space for the bar and Arabic glyph.
+      const em = typeof document === 'undefined' ? name.length : headerMeter(s)(name).width / 8.5;
+      const size = Math.min(13, s.size * 0.78, width / (em + 4));
       if (size < 5) {
         throw Error(`Page ${page.n} is too narrow for the surah heading. Increase the page width.`);
       }

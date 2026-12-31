@@ -68,7 +68,9 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
         return `<text x="${center}" y="${y}" direction="ltr" fill="${black}" font-family="${family(
           s.latin,
         )}" font-weight="600" font-size="${size}"><tspan>${escapeText(text)}</tspan><tspan dx="${
-          size * 0.45
+          size * 0.13
+        }" font-size="${size * 1.35}" font-weight="250" aria-hidden="true">|</tspan><tspan dx="${
+          size * 0.13
         }" dy="${num(dy)}" font-family="${family(
           'SurahNames',
         )}" font-weight="400" font-size="${arabicSize}" role="img" aria-label="${arabicSurahName(

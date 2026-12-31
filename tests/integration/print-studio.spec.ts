@@ -333,7 +333,7 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
   await page.getByLabel('Zoom', { exact: true }).selectOption('Actual size');
   const sheet = page.locator('article');
   await expect(sheet.locator('text[fill="#51351f"]')).toHaveText(['1. El-Fatiha', 'Xhuzi 1', '1']);
-  await expect(sheet.getByText('El-Bekare', { exact: true })).toHaveCount(0);
+  await expect(sheet.getByText('2. El-Bekare — Lopa', { exact: true })).toHaveCount(0);
   await expect(sheet.getByText('البقرة')).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveText('Preview checked');
   const previews: string[] = [];
@@ -486,12 +486,13 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   await expect(sheet.getByText('1. El-Fatiha', { exact: true })).toBeVisible();
   await expect(sheet.locator('div > svg > path')).toHaveCount(0);
   await expect(page.getByRole('status')).toHaveText('Preview checked');
+  await expect(sheet.getByText('1. El-Fatiha — Hapja', { exact: true })).toBeVisible();
   const firstLeft = sheet.getByText('1. El-Fatiha', { exact: true });
   const firstRight = sheet.getByText('Xhuzi 1');
   expect((await firstLeft.boundingBox())!.x).toBeLessThan((await firstRight.boundingBox())!.x);
   await sheet.screenshot({ path: info.outputPath('opening.png') });
   await page.getByTitle('Next page').click();
-  await expect(sheet.getByText('El-Bekare', { exact: true })).toBeVisible();
+  await expect(sheet.getByText('2. El-Bekare — Lopa', { exact: true })).toBeVisible();
   const opening = sheet.getByRole('img', { name: basmala });
   const box = await opening.boundingBox();
   const paper = await sheet.boundingBox();
@@ -508,9 +509,11 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   const arabic = heading.getByRole('img', { name: 'البقرة' });
   await expect(arabic).toHaveAttribute('font-family', 'StudioSurahNames');
   await expect(arabic).toHaveText('\uE002');
-  const latin = (await heading.getByText('El-Bekare', { exact: true }).boundingBox())!;
+  const latin = (await heading.getByText('2. El-Bekare — Lopa', { exact: true }).boundingBox())!;
   const calligraphy = (await arabic.boundingBox())!;
-  expect(latin.x + latin.width).toBeLessThan(calligraphy.x);
+  const bar = (await heading.getByText('|', { exact: true }).boundingBox())!;
+  expect(latin.x + latin.width).toBeLessThan(bar.x);
+  expect(bar.x + bar.width).toBeLessThan(calligraphy.x);
   expect(
     Math.abs(latin.y + latin.height / 2 - calligraphy.y - calligraphy.height / 2),
   ).toBeLessThan(4);

@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { draw } from './drawing';
 import { build, first, Page } from './paginate';
 import { defaults, geometry, Settings, traditionalPreset } from './settings';
-import { readSource, ref, Word } from './source';
+import { names, readSource, ref, Word } from './source';
 import svg from './svg';
 import testRows from './testRows';
 import { validate } from './validate';
@@ -39,7 +39,12 @@ it('renders all 114 Arabic heading glyphs in chapter order', async () => {
   );
   const chapters = Array.from({ length: 114 }, (unused, i) => i + 1);
   expect(headings.map((m) => m[5])).toEqual(chapters);
-  const glyphs = svg(headings, defaults).match(/[\uE001-\uE072]/gu);
+  expect(headings.map((m) => m[4])).toEqual(
+    names.map((name, i) => `${i + 1}. ${name.transliteratedName} — ${name.translatedName}`),
+  );
+  const markup = svg(headings, defaults);
+  expect(markup.match(/>\|<\/tspan>/g)).toHaveLength(114);
+  const glyphs = markup.match(/[\uE001-\uE072]/gu);
   expect(glyphs).toEqual(chapters.map((chapter) => String.fromCodePoint(0xe000 + chapter)));
 });
 

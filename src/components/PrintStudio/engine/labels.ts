@@ -1,7 +1,7 @@
 import type { Row } from './compose';
 import type { Measure } from './measure';
 import type { Settings } from './settings';
-import { title, juz } from './source';
+import { title, juz, names } from './source';
 
 import chapters from '@/data/chapters/ar.json';
 
@@ -22,6 +22,9 @@ export const surahName = (s: Settings, chapter: number): string =>
 
 export const surahCaption = (s: Settings, chapter: number): string =>
   `${chapter}. ${surahName(s, chapter)}`;
+
+export const surahHeading = (s: Settings, chapter: number): string =>
+  `${surahCaption(s, chapter)} — ${names[chapter - 1].translatedName}`;
 
 // Keep each number and name together, including when a custom name needs its own line.
 export function captionLines(captions: string[], available: number, measure: Measure): string[] {
