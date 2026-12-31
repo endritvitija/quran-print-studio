@@ -1,12 +1,9 @@
 import { borderLabels, BorderLabel } from './borderLayout';
 import type { Row } from './compose';
-import { captionLines, surahCaption, sectionName } from './labels';
+import { arabicSurahName, captionLines, surahCaption, sectionName } from './labels';
 import { canvasMeasure, Measure } from './measure';
 import { compact, geometry, pt, quranBorder, Settings } from './settings';
 
-import chapters from '@/data/chapters/ar.json';
-
-const names = Object.values(chapters);
 const span = (a: number, b: number) => (a === b ? String(a) : `${a}–${b}`);
 export const headerMeter = (s: Settings) =>
   canvasMeasure({ ...s, arabic: 'Naskh', size: 11, translation: 8.5, weight: 600 });
@@ -33,7 +30,7 @@ function pack(
       .join('  ·  ');
     const group: Run[] = [];
     if (latin) group.push(run(latin));
-    if (s.arabicTitle) group.push(run(names[c - 1].transliteratedName, true));
+    if (s.arabicTitle) group.push(run(arabicSurahName(c), true));
     if (!group.length) return;
     const size = group.reduce((sum, r) => sum + r.width, 0) + (group.length - 1) * 8;
     if (size > available) throw Error('Widen the page or hide some running header fields.');

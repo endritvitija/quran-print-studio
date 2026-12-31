@@ -4,6 +4,7 @@ import { draw } from './drawing';
 import { build, first, Page } from './paginate';
 import { defaults, geometry, Settings, traditionalPreset } from './settings';
 import { readSource, ref, Word } from './source';
+import svg from './svg';
 import testRows from './testRows';
 import { validate } from './validate';
 
@@ -30,6 +31,19 @@ it.each([defaults, traditionalPreset, { ...defaults, mode: 'Fixed lines', start:
     expect(report.warnings.some((warning) => warning.n <= 2)).toBe(false);
   },
 );
+
+it('renders all 114 Arabic heading glyphs in chapter order', async () => {
+  const pages = await layout(defaults, book);
+  const headings = pages.flatMap((page) =>
+    draw(page, defaults).filter(([kind]) => kind === 'surah'),
+  );
+  const chapters = Array.from({ length: 114 }, (unused, i) => i + 1);
+  expect(headings.map((m) => m[5])).toEqual(chapters);
+  const glyphs = svg(headings, defaults).match(/[\uE001-\uE114]/gu);
+  expect(glyphs?.map((glyph) => glyph.codePointAt(0)!.toString(16))).toEqual(
+    chapters.map((chapter) => `e${String(chapter).padStart(3, '0')}`),
+  );
+});
 
 it('centers all 114 surah endings, including consecutive surahs on the same page', async () => {
   const settings = { ...traditionalPreset, separateOpening: false };

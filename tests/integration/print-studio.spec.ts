@@ -445,6 +445,11 @@ test('the last three surahs share a running header in preview and PDF', async ({
   const border = sheet.locator('text[fill="#51351f"]');
   await expect(sheet.getByText('Xhuzi 30')).toBeVisible();
   expect((await border.allTextContents()).slice(0, -2).join(' — ')).toBe(caption);
+  await expect(sheet.locator('tspan[font-family="StudioSurahNames"]')).toHaveText([
+    '\uE112',
+    '\uE113',
+    '\uE114',
+  ]);
   await sheet.screenshot({ path: info.outputPath('three-bordered.png') });
   await page.getByText('Traditional style', { exact: true }).click();
   await page.getByLabel('Page frame').selectOption('None');
@@ -499,7 +504,17 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   await expect(opening).toHaveCSS('fill', 'rgb(23, 23, 23)');
   expect(box!.width).toBeGreaterThan(paper!.width * 0.26);
   expect(box!.width).toBeLessThan(paper!.width * 0.35);
-  const title = await sheet.getByText('El-Bekare', { exact: true }).boundingBox();
+  const heading = sheet.locator('text:has(tspan[aria-label="البقرة"])');
+  const arabic = heading.getByRole('img', { name: 'البقرة' });
+  await expect(arabic).toHaveAttribute('font-family', 'StudioSurahNames');
+  await expect(arabic).toHaveText('\uE002');
+  const latin = (await heading.getByText('El-Bekare', { exact: true }).boundingBox())!;
+  const calligraphy = (await arabic.boundingBox())!;
+  expect(latin.x + latin.width).toBeLessThan(calligraphy.x);
+  expect(
+    Math.abs(latin.y + latin.height / 2 - calligraphy.y - calligraphy.height / 2),
+  ).toBeLessThan(4);
+  const title = await heading.boundingBox();
   expect(box!.x + box!.width / 2).toBeCloseTo(title!.x + title!.width / 2, 0);
   expect(box!.y).toBeGreaterThan(title!.y + title!.height);
   const left = sheet.getByText('2. El-Bekare', { exact: true });

@@ -148,10 +148,13 @@ The header lists each surah on the page once, in reading order on the left. The 
 right, including on mirrored pages. For example, **112. El-Ihlas — 113. El-Felek — 114. En-Nas**
 appears opposite **Xhuzi 30**. Long lists wrap between names. The page number sits at the bottom.
 The plain layout reserves an extra 2 mm below the running labels and 2 mm above the footer number
-when shown. Labels embedded in the Quran border keep their original positions. Each new surah opens
-with its name alone and a centered Bismillah where applicable. **Book elements** lets you add Arabic
-names, surah numbers and ayah ranges in the header center. For a plain page, set **Page frame** and
-**Separators** to **None** under **Traditional style**.
+when shown. Labels embedded in the Quran border keep their original positions.
+
+**Book elements → Surah headings** centers the transliterated name and Arabic calligraphy together
+on one line, above the Bismillah where applicable. The Arabic name appears on the right using
+`sura_names.woff2`. Editing a transliteration leaves the Arabic name unchanged. **Book elements**
+also lets you add Arabic names, surah numbers and ayah ranges in the running header. For a plain
+page, set **Page frame** and **Separators** to **None** under **Traditional style**.
 
 The preset uses Uthmanic V2 at 17 pt and Source Serif 4 at 8 pt. Arabic header names use Naskh
 because V2 is indexed by Quran word and page. The word index controls alternating colors across

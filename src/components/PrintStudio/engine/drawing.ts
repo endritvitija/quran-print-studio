@@ -4,7 +4,7 @@ import { first, heading, hasBismillah, intro, opening, Page, prayer } from './pa
 import { compact, separator, geometry, pt, Settings } from './settings';
 import { v2 } from './v2';
 
-type TextKind = 'ar' | 'sq' | 'label' | 'number' | 'title' | 'verse' | 'borderLabel';
+type TextKind = 'surah' | 'ar' | 'sq' | 'label' | 'number' | 'title' | 'verse' | 'borderLabel';
 export type Mark = [
   TextKind | 'bismillah' | 'ring' | 'box' | 'frame' | 'divider',
   number,
@@ -56,12 +56,13 @@ export function draw(page: Page, settings: Settings, box = geometry(settings, pa
       marks.push(['divider', x, (y + previous.y + previous.height + cursor) / 2, width, '']);
     }
     if (s.headers && opening(word)) {
-      const size = Math.min(13, s.size * 0.78, width / 18);
+      const name = surahName(s, word.c);
+      const size = Math.min(13, s.size * 0.78, width / Math.max(18, name.length + 5));
       if (size < 5) {
         throw Error(`Page ${page.n} is too narrow for the surah heading. Increase the page width.`);
       }
       const cy = cursor + heading(s) / 2;
-      marks.push(['label', center, cy + size * 0.34, size, surahName(s, word.c)]);
+      marks.push(['surah', center, cy + size * 0.34, size, name, word.c]);
       cursor += heading(s);
     }
     if (s.bismillah && hasBismillah(word)) {

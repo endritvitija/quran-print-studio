@@ -7,7 +7,8 @@ export default async function auditFonts(page: Page) {
   await page.evaluate(async () => {
     await document.fonts.ready;
     const probes = new Map<string, Set<string>>();
-    document.querySelectorAll('text').forEach((node) => {
+    document.querySelectorAll('text, tspan').forEach((node) => {
+      if (node.childElementCount) return;
       const { fontFamily, fontWeight } = getComputedStyle(node);
       const key = `${fontWeight} 16px ${fontFamily}`;
       const set = probes.get(key) || new Set<string>();

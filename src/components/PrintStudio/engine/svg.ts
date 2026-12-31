@@ -1,6 +1,7 @@
 import bismillah from '../../../../exports/print-studio/Bismillah.svg?raw';
 
 import type { Mark } from './drawing';
+import { arabicSurahName, surahGlyph } from './labels';
 import { family, arabicFace } from './measure';
 import { divider, frame, ink } from './ornament';
 import { compact, geometry, Settings } from './settings';
@@ -50,11 +51,25 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
           Number(text),
         )}" fill="none" stroke="#777" stroke-width=".45"/>`;
       }
-      if (!['ar', 'sq', 'number', 'label', 'title', 'verse', 'borderLabel'].includes(kind)) {
+      if (
+        !['ar', 'sq', 'number', 'label', 'title', 'verse', 'borderLabel', 'surah'].includes(kind)
+      ) {
         throw Error('Invalid drawing command.');
       }
       if (size > 60 || typeof text !== 'string' || text.length > 200) {
         throw Error('Invalid text run.');
+      }
+      if (kind === 'surah') {
+        const chapter = sourcePage ?? 0;
+        const name = surahGlyph(chapter);
+        // One text anchor centers the two scripts as a single heading.
+        return `<text x="${x}" y="${y}" direction="ltr" fill="${black}" font-family="${family(
+          s.latin,
+        )}" font-weight="600" font-size="${size}"><tspan>${escapeText(text)}</tspan><tspan dx="${
+          size * 0.45
+        }" dy="${size * 0.14}" font-family="${family('SurahNames')}" font-weight="400" font-size="${
+          size * 1.5
+        }" role="img" aria-label="${arabicSurahName(chapter)}">${name}</tspan></text>`;
       }
       const ar = kind === 'ar' || kind === 'number' || kind === 'title';
       const encoded = ar && kind !== 'title' && s.arabic === v2;

@@ -6,6 +6,7 @@ import { Word } from './source';
 import { pageFace, v2 } from './v2';
 
 export const fonts = {
+  SurahNames: 'quran/hafs/surah_name/sura_names.woff2',
   Hafs: 'quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf',
   Naskh: 'lang/arabic/NotoNaskhArabic-Regular.ttf',
   Figtree: 'lang/Figtree/Figtree.ttf',
@@ -27,7 +28,7 @@ export function arabicFace(s: Settings, text: string) {
   return s.arabic === 'Naskh' || /[\u06df\u06e3\u06eb]/.test(text) ? 'Naskh' : 'Hafs';
 }
 export async function loadFonts(s: Settings) {
-  const required = new Set([s.latin]);
+  const required = new Set(s.headers ? [s.latin, 'SurahNames'] : [s.latin]);
   if (s.arabic !== v2 || (compact(s) && s.arabicTitle)) required.add('Naskh');
   if (s.arabic === 'Hafs + Naskh') required.add('Hafs');
   await Promise.all(

@@ -3,6 +3,20 @@ import type { Measure } from './measure';
 import type { Settings } from './settings';
 import { title, juz } from './source';
 
+import chapters from '@/data/chapters/ar.json';
+
+const arabicNames = Object.values(chapters);
+export const arabicSurahName = (chapter: number): string =>
+  arabicNames[chapter - 1].transliteratedName;
+
+// The font encodes decimal chapter digits in the hex code point (10 → U+E010, 114 → U+E114).
+export function surahGlyph(chapter: number): string {
+  if (!Number.isInteger(chapter) || chapter < 1 || chapter > 114) {
+    throw Error('Invalid surah number.');
+  }
+  return String.fromCodePoint(0xe000 + Number.parseInt(String(chapter), 16));
+}
+
 export const surahName = (s: Settings, chapter: number): string =>
   s.surahNames[chapter]?.trim() || title(chapter);
 
