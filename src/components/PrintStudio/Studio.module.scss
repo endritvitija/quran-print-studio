@@ -107,15 +107,12 @@
   padding: 0 18px;
   flex-shrink: 0;
   h1 {
-    font-weight: 670;
-    font-size: 18px;
-    letter-spacing: -0.55px;
     margin-inline-end: 8px;
-    white-space: nowrap;
   }
 }
 .logo {
-  color: var(--green);
+  display: block;
+  block-size: auto;
 }
 .preset {
   gap: 3px;
@@ -505,6 +502,9 @@
   }
 }
 @media (max-width: 1050px) {
+  .logo {
+    inline-size: 184px;
+  }
   .header {
     gap: 3px;
     padding: 0 7px;
@@ -537,8 +537,7 @@
     padding: 0 6px;
     overflow: auto;
   }
-  .status span:not(:first-child),
-  .logo {
+  .status span:not(:first-child) {
     display: none;
   }
   .header {
@@ -549,8 +548,8 @@
   .preset {
     order: 5;
   }
-  .header h1 {
-    font-size: 15px;
+  .logo {
+    inline-size: min(44vw, 174px);
   }
   .actions {
     gap: 3px;
@@ -568,12 +567,15 @@
   .header {
     padding: 6px 8px;
     justify-content: space-between;
+    h1 {
+      flex-basis: 46%;
+    }
     .preset {
       order: 2;
       margin: 0;
     }
     .preset select {
-      max-inline-size: 135px;
+      max-inline-size: min(135px, 33vw);
       font-size: 12px;
     }
     .actions {

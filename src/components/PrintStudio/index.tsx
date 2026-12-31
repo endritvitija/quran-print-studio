@@ -17,6 +17,7 @@ import {
   Calculator,
   ChartNoAxesColumn,
 } from 'lucide-react';
+import Image from 'next/image';
 
 import LayoutReport from './Comparison';
 import { stats } from './engine/book';
@@ -113,8 +114,17 @@ export default function Studio() {
     <div className={css.studio} dir="ltr">
       <style>{fontCss((file) => `/fonts/${file}${file === fonts.SurahNames ? '?v=4' : ''}`)}</style>
       <header className={css.header}>
-        <BookOpen className={css.logo} size={23} />
-        <h1>Quran Print Studio</h1>
+        <h1>
+          <Image
+            className={css.logo}
+            src="/fonts/quran/hafs/Quran-Print-Studio-Blue.svg"
+            alt="Quran Print Studio"
+            width={212}
+            height={34}
+            priority
+            unoptimized
+          />
+        </h1>
         <div className={css.group}>
           <button
             type="button"
