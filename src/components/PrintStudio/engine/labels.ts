@@ -23,8 +23,11 @@ export const surahName = (s: Settings, chapter: number): string =>
 export const surahCaption = (s: Settings, chapter: number): string =>
   `${chapter}. ${surahName(s, chapter)}`;
 
-export const surahHeading = (s: Settings, chapter: number): string =>
-  `${surahCaption(s, chapter)} — ${names[chapter - 1].translatedName}`;
+export function surahHeading(s: Settings, chapter: number): string {
+  const { translatedName, revelationPlace } = names[chapter - 1];
+  const place = revelationPlace === 'makkah' ? 'Mekke' : 'Medine';
+  return `${surahCaption(s, chapter)} (${translatedName}) — ${place}`;
+}
 
 // Keep each number and name together, including when a custom name needs its own line.
 export function captionLines(captions: string[], available: number, measure: Measure): string[] {

@@ -40,7 +40,10 @@ it('renders all 114 Arabic heading glyphs in chapter order', async () => {
   const chapters = Array.from({ length: 114 }, (unused, i) => i + 1);
   expect(headings.map((m) => m[5])).toEqual(chapters);
   expect(headings.map((m) => m[4])).toEqual(
-    names.map((name, i) => `${i + 1}. ${name.transliteratedName} — ${name.translatedName}`),
+    names.map(({ transliteratedName, translatedName, revelationPlace }, i) => {
+      const place = revelationPlace === 'madinah' ? 'Medine' : 'Mekke';
+      return `${i + 1}. ${transliteratedName} (${translatedName}) — ${place}`;
+    }),
   );
   const markup = svg(headings, defaults);
   expect(markup.match(/>\|<\/tspan>/g)).toHaveLength(114);

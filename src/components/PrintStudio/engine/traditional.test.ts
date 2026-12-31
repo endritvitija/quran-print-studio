@@ -56,7 +56,7 @@ it('keeps the opening name separate from the running label and scales the Bismil
   const labels = marks.filter(([kind]) => kind === 'label');
   expect(labels.map((m) => m[4])).toEqual(['2. El-Bekare', 'Xhuzi 1', '20']);
   const heading = marks.find(([kind]) => kind === 'surah')!;
-  expect(heading.slice(4)).toEqual(['2. El-Bekare — Lopa', 2]);
+  expect(heading.slice(4)).toEqual(['2. El-Bekare (Lopa) — Medine', 2]);
   const { x, width } = geometry(plain);
   expect(heading[1]).toBeCloseTo(x + width / 2);
   const opening = marks.find((m) => m[4] === basmala)!;
@@ -66,7 +66,7 @@ it('keeps the opening name separate from the running label and scales the Bismil
   expect(draw(page, { ...plain, headers: false }).some(([kind]) => kind === 'surah')).toBe(false);
   expect(output).toContain('preserveAspectRatio="xMidYMid meet"');
   expect(output).not.toContain('textLength=');
-  expect(output).toContain('<tspan>2. El-Bekare — Lopa</tspan>');
+  expect(output).toContain('<tspan>2. El-Bekare (Lopa) — Medine</tspan>');
   expect(output).toContain(`font-weight="400" font-size="${plain.size}" role="img"`);
   expect(output).toContain(`aria-label="${basmala}"`);
 });
@@ -150,7 +150,7 @@ it('prints escaped names across pages with consecutive numbers and no duplicated
       false,
     );
   });
-  expect(draw(pages[0], settings).some((m) => m[4] === '2. A & <B> — Lopa')).toBe(true);
+  expect(draw(pages[0], settings).some((m) => m[4] === '2. A & <B> (Lopa) — Medine')).toBe(true);
   const hidden = { ...settings, running: false, juz: false, headerPage: false };
   const [page] = await layout(input, hidden, 1);
   expect(draw(page, hidden).some(([kind]) => kind === 'borderLabel')).toBe(false);
