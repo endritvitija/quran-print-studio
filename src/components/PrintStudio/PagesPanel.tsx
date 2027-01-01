@@ -3,6 +3,11 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 
 import {
+  Lock,
+  MessageSquare,
+  CheckCircle2,
+  FilePenLine,
+  Circle,
   Search,
   SlidersHorizontal,
   ChevronRight,
@@ -21,6 +26,12 @@ import { filters, search, locate, categorize, Target } from './navigation';
 import usePreference from './preferences';
 import css from './Studio.module.scss';
 
+function reviewColor(review: string) {
+  if (review === 'Needs review') return 'var(--warning)';
+  if (review === 'Reviewed' || review === 'Approved') return 'var(--success)';
+  if (review === 'Edited') return 'var(--guide)';
+  return 'var(--mute)';
+}
 interface Props {
   pages: Page[];
   s: Settings;
@@ -186,7 +197,7 @@ export default function PagesPanel({ pages, s, current, issues, error, jump, ope
             >
               {shown
                 .slice(start, start + 2 * (Math.ceil(size[1] / step) + 3))
-                .map(({ page, i, flags }) => (
+                .map(({ page, i, flags, review, locked, noted }) => (
                   <button
                     type="button"
                     key={page.n}
@@ -198,6 +209,24 @@ export default function PagesPanel({ pages, s, current, issues, error, jump, ope
                     <Miniature page={page} s={s} />
                     <span>
                       {page.n}
+                      {s.manual && (
+                        <span
+                          title={review}
+                          aria-label={review}
+                          role="img"
+                          style={{
+                            display: 'inline-flex',
+                            color: reviewColor(review),
+                          }}
+                        >
+                          {review === 'Edited' && <FilePenLine size={12} />}
+                          {review === 'Unreviewed' && <Circle size={8} />}
+                          {['Reviewed', 'Approved'].includes(review) && <CheckCircle2 size={12} />}
+                          {review === 'Needs review' && <TriangleAlert size={12} />}
+                        </span>
+                      )}
+                      {locked && <Lock size={12} aria-label="Locked" />}
+                      {noted && <MessageSquare size={12} aria-label="Open notes" />}
                       {flags[1] && <TriangleAlert size={12} />}
                     </span>
                   </button>

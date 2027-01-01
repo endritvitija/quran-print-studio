@@ -1,5 +1,8 @@
 /* eslint-disable no-restricted-syntax -- Ordered windows require early exit. */
 /* eslint-disable no-await-in-loop -- Process one batch at a time for cancellation and bounded memory. */
+import { projection } from '../manual/apply';
+import { clean, end } from '../manual/model';
+
 import fetchWords from './data';
 import { draw } from './drawing';
 import { headerMeter } from './header';
@@ -17,6 +20,7 @@ export interface Job {
   progress: Progress;
 }
 export interface Book {
+  automatic?: Book;
   pages: Page[];
   exact: boolean;
   settings: Settings;
@@ -25,18 +29,17 @@ export interface Book {
   report: ReturnType<typeof validate>;
 }
 export function stats(pages: Page[], s: Settings) {
-  const { height } = geometry(s);
   let used = 0;
   let words = 0;
   let rows = 0;
   pages.forEach((p) => {
-    used += p.used;
+    used += p.used / geometry(p.local ?? s).height;
     rows += p.rows.length;
     p.rows.forEach((r) => {
       words += r.cells.length;
     });
   });
-  return { fill: used / height / pages.length, words, rows };
+  return { fill: used / pages.length, words, rows };
 }
 async function layout(words: Word[], s: Settings, job: Job, limit = Infinity, complete = true) {
   const encoded = s.arabic === v2;
@@ -72,6 +75,25 @@ async function layout(words: Word[], s: Settings, job: Job, limit = Infinity, co
   return { pages, exact, report, pagination: solution?.pagination };
 }
 export async function calculate(
+  s: Settings,
+  selection: Selection,
+  job: Job,
+  limit = Infinity,
+): Promise<Book> {
+  const settings = clean(s);
+  let base = await automatic(settings, selection, job, limit);
+  if (!s.manual) return base;
+  const tail = end(base.pages.at(-1)!)?.index;
+  if (
+    !base.exact &&
+    tail !== undefined &&
+    s.manual.pages.some((p) => p.start <= tail && p.end > tail)
+  ) {
+    base = await automatic(settings, selection, job, limit + Math.max(4, s.manual.pages.length));
+  }
+  return projection(base, s, job.signal);
+}
+async function automatic(
   s: Settings,
   selection: Selection,
   job: Job,

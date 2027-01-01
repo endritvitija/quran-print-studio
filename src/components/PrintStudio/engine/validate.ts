@@ -17,6 +17,7 @@ export function validate(
   settings: Settings,
   measure: Measure,
   complete: boolean,
+  manualPage?: number,
 ) {
   const warnings: Issue[] = [];
   const { height, width } = geometry(settings);
@@ -39,7 +40,7 @@ export function validate(
     const s = pages[index].dedicated ? openingSettings(local) : local;
     if (
       !Number.isFinite(used) ||
-      n !== index + 1 ||
+      n !== (manualPage ?? index + 1) ||
       (!rows.length && !blank) ||
       used > height + 0.01
     ) {
@@ -57,7 +58,8 @@ export function validate(
     rows.forEach((row, rowIndex) => {
       const { id } = first(row);
       if (
-        row.y - intro(s, first(row)) < bottom + (rowIndex ? s.space + separator(s) : 0) - 0.01 ||
+        row.y - intro(s, first(row)) <
+          bottom + (rowIndex ? (manualPage ? 0 : s.space) + separator(s) : 0) - 0.01 ||
         row.y + row.height > height + 0.01
       ) {
         throw Error(`Overlapping rows on page ${n}, ${id}. Increase page height.`);
@@ -120,7 +122,7 @@ export function validate(
             `Unsafe glyph spacing on page ${n} at ${word.id}. Increase leading or paper width.`,
           );
         }
-        right = x - s.minGap;
+        right = x - (manualPage ? 1 : s.minGap);
         i += 1;
       });
     });

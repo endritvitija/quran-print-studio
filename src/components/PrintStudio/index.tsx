@@ -21,6 +21,8 @@ import { fontCss, fonts } from './engine/measure';
 import { compact, geometry, units } from './engine/settings';
 import { GuideContext, useGuideEditor } from './guides/editor';
 import Inspector from './Inspector';
+import { ManualContext, useEditor } from './manual/editor';
+import ManualPanel from './manual/Panel';
 import { Target, locate } from './navigation';
 import Optimization from './Optimization';
 import PagesPanel from './PagesPanel';
@@ -138,6 +140,7 @@ export default function Studio() {
     const last = previous.current;
     previous.current = { pages, shownScope, current };
     if (last.pages === pages || shownScope !== scope) return;
+    if (book?.settings.manual && last.shownScope === scope && !pending.current) return;
     if (pending.current) {
       const pos = locate(pages, pending.current);
       if (pos >= 0) go(pos);
@@ -155,7 +158,7 @@ export default function Studio() {
       });
       go(target < 0 ? pages.length - 1 : target);
     }
-  }, [pages, scope, current, shownScope]);
+  }, [pages, scope, current, shownScope, book]);
   useEffect(() => {
     if (modal || comparison || job.layouts) pop.current?.showModal();
     else pop.current?.close();
@@ -287,411 +290,444 @@ export default function Studio() {
   };
   const spread = view === 'Facing' ? current - (current % 2) : current;
   const pair = view === 'Facing' && pages[spread + 1];
+  const manual = useEditor({
+    store,
+    book,
+    pages,
+    current,
+    issues,
+    go,
+    ready: !!checked && !busy,
+    hidden: focus || reading,
+    open: () => {
+      pick();
+      toggle('page', true);
+    },
+    accept: job.commitManual,
+  });
   const pageSettings = { ...settings, onGuideFocus: editor.handleGuideFocus };
   return (
-    <Workspace.Provider value={workspace}>
-      <GuideContext.Provider value={editor}>
-        <div className={css.studio} dir="ltr" data-theme={dark ? 'dark' : 'light'}>
-          <style>
-            {fontCss((file) => `/fonts/${file}${file === fonts.SurahNames ? '?v=4' : ''}`)}
-          </style>
-          <Toolbar
-            store={store}
-            side={side}
-            open={dialog}
-            busy={busy}
-            ready={!!checked}
-            focus={focus}
-            toggleFocus={toggleFocus}
-            compare={job.compareBooks}
-            optimize={job.optimizeBook}
-          />
-          <div className={css.workspace}>
-            <Sidebar
-              panel="book"
-              tabs={tabs}
-              open={!focus && panels.book}
-              close={() => toggle('book')}
-            >
-              <div hidden={tab !== 'Design'} className={css.scroll}>
-                <SettingsPanel
-                  panel="book"
-                  prefix="design"
-                  {...settings}
-                  sections={[
-                    'Book style',
-                    'Traditional style',
-                    'Arabic typography',
-                    'Albanian typography',
-                    'Colors',
-                    'Surah appearance',
-                    'Bismillah',
-                    'Book labels',
-                    'Book elements',
-                    'Header',
-                    'Footer',
-                    'Border',
-                    'Presets',
-                  ]}
-                />
-              </div>
-              <div hidden={tab !== 'Layout'} className={css.scroll}>
-                <SettingsPanel panel="page" prefix="layout" {...pageSettings} />
-                <SettingsPanel
-                  panel="book"
-                  prefix="flow"
-                  {...settings}
-                  sections={['Layout', 'Opening pages', 'Smart Pagination', 'Optimization']}
-                />
-              </div>
-              <div hidden={tab !== 'Pages'} className={css.pages}>
-                <PagesPanel
-                  pages={pages}
-                  current={current}
-                  s={book?.settings || s}
-                  issues={issues}
-                  error={error}
-                  jump={jump}
-                  open={dialog}
-                />
-                {missing && (
-                  <button type="button" onClick={() => miss('')}>
-                    {missing}
-                  </button>
-                )}
-                <div className={css.totals}>
-                  <button type="button" disabled={!book} onClick={() => dialog('Book statistics')}>
-                    <ChartNoAxesColumn size={16} />
-                    {count}
-                  </button>
-                  {compact(s) && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        setScope(
-                          inRange ? initial : { ...initial, selection: { from: 2017, to: 2024 } },
-                        )
-                      }
-                    >
-                      <BookOpen size={15} />
-                      {inRange ? 'First six pages' : 'El-Bekare · 2:17–24'}
+    <ManualContext.Provider value={manual}>
+      <Workspace.Provider value={workspace}>
+        <GuideContext.Provider value={editor}>
+          <div className={css.studio} dir="ltr" data-theme={dark ? 'dark' : 'light'}>
+            <style>
+              {fontCss((file) => `/fonts/${file}${file === fonts.SurahNames ? '?v=4' : ''}`)}
+            </style>
+            <Toolbar
+              store={store}
+              side={side}
+              open={dialog}
+              busy={busy}
+              ready={!!checked}
+              focus={focus}
+              toggleFocus={toggleFocus}
+              compare={job.compareBooks}
+              optimize={job.optimizeBook}
+            />
+            <div className={css.workspace}>
+              <Sidebar
+                panel="book"
+                tabs={tabs}
+                open={!focus && panels.book}
+                close={() => toggle('book')}
+              >
+                <div hidden={tab !== 'Design'} className={css.scroll}>
+                  <SettingsPanel
+                    panel="book"
+                    prefix="design"
+                    {...settings}
+                    sections={[
+                      'Book style',
+                      'Traditional style',
+                      'Arabic typography',
+                      'Albanian typography',
+                      'Colors',
+                      'Surah appearance',
+                      'Bismillah',
+                      'Book labels',
+                      'Book elements',
+                      'Header',
+                      'Footer',
+                      'Border',
+                      'Presets',
+                    ]}
+                  />
+                </div>
+                <div hidden={tab !== 'Layout'} className={css.scroll}>
+                  <SettingsPanel panel="page" prefix="layout" {...pageSettings} />
+                  <SettingsPanel
+                    panel="book"
+                    prefix="flow"
+                    {...settings}
+                    sections={['Layout', 'Opening pages', 'Smart Pagination', 'Optimization']}
+                  />
+                </div>
+                <div hidden={tab !== 'Pages'} className={css.pages}>
+                  <PagesPanel
+                    pages={pages}
+                    current={current}
+                    s={book?.settings || s}
+                    issues={issues}
+                    error={error}
+                    jump={jump}
+                    open={dialog}
+                  />
+                  {missing && (
+                    <button type="button" onClick={() => miss('')}>
+                      {missing}
                     </button>
                   )}
+                  <div className={css.totals}>
+                    <button
+                      type="button"
+                      disabled={!book}
+                      onClick={() => dialog('Book statistics')}
+                    >
+                      <ChartNoAxesColumn size={16} />
+                      {count}
+                    </button>
+                    {compact(s) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          setScope(
+                            inRange ? initial : { ...initial, selection: { from: 2017, to: 2024 } },
+                          )
+                        }
+                      >
+                        <BookOpen size={15} />
+                        {inRange ? 'First six pages' : 'El-Bekare · 2:17–24'}
+                      </button>
+                    )}
 
-                  <button type="button" disabled={busy} onClick={() => job.refresh(true)}>
-                    <Calculator size={15} />
+                    <button type="button" disabled={busy} onClick={() => job.refresh(true)}>
+                      <Calculator size={15} />
+                      Calculate exact page count
+                    </button>
+                  </div>
+                </div>
+              </Sidebar>
+              <Preview
+                pages={pages}
+                s={book?.settings ?? list[name]}
+                current={current}
+                go={go}
+                scope={
+                  full
+                    ? 'Full book'
+                    : scopeLabel(scope.target ? { ...scope, limit: pages.length } : scope)
+                }
+                open={() => dialog('Preview range')}
+                zoom={setZoom}
+                warning={issues.find((v) => v.n === number)?.message || ''}
+                error={
+                  rejection ? (
+                    <div className={css.error} role="alert">
+                      Adjustment reverted. {rejection}
+                    </div>
+                  ) : (
+                    error && (
+                      <div role="alert" className={css.error}>
+                        <AlertTriangle size={17} />
+                        {error}
+                        {book && ' Showing previous layout.'}
+                        <button type="button" onClick={() => job.refresh()}>
+                          Retry
+                        </button>
+                      </div>
+                    )
+                  )
+                }
+              />
+              <Sidebar
+                panel="page"
+                title={manual.enabled ? 'Page editor' : selection?.kind || 'Properties'}
+                open={!focus && panels.page}
+                close={() => toggle('page')}
+              >
+                {manual.enabled ? (
+                  <ManualPanel />
+                ) : (
+                  <Inspector
+                    page={pages[current]}
+                    issues={issues}
+                    open={dialog}
+                    valid={!!checked}
+                    {...settings}
+                  />
+                )}
+              </Sidebar>
+            </div>
+            <footer className={css.status}>
+              <button type="button" onClick={() => reveal('Document')}>
+                {s.format} · {s.landscape ? s.height : s.width} × {s.landscape ? s.width : s.height}{' '}
+                mm
+              </button>
+              <button type="button" onClick={() => reveal('Arabic typography')}>
+                Arabic {s.size} pt
+              </button>
+              <button type="button" onClick={() => reveal('Albanian typography')}>
+                Shqip {s.translation} pt
+              </button>
+              <span className={css.range}>
+                {pair ? `Pages ${pages[spread].n}–${pair.n}` : `Page ${number}`} of{' '}
+                {pages.at(-1)?.n || '–'} {rangeType}
+              </span>
+              <span>{zoom}%</span>
+              <button
+                type="button"
+                className={css.fill}
+                disabled={!book}
+                onClick={() => dialog('Book statistics')}
+              >
+                {pages[current]
+                  ? `${Math.round(
+                      (100 * pages[current].used) /
+                        geometry(pages[current].local ?? book!.settings).height,
+                    )}% filled`
+                  : 'Statistics'}
+              </button>
+              {status === 'Cancelled' && (
+                <button type="button" onClick={() => job.refresh()}>
+                  Refresh preview
+                </button>
+              )}
+              <div role="status">
+                {busy && <i />}
+                {status}
+              </div>
+              {busy && (
+                <button type="button" onClick={cancel}>
+                  Cancel
+                </button>
+              )}
+              {checked && (
+                <button type="button" className={css.fonts} onClick={() => dialog('Loaded fonts')}>
+                  Fonts ready
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => dialog('Print preflight')}
+                className={css.validation}
+                data-warning={!!error || !!warnings.length}
+              >
+                {error || warnings.length ? (
+                  <AlertTriangle size={14} />
+                ) : (
+                  checked && <CheckCircle2 size={14} />
+                )}
+                {error ? '1 error' : validation}
+              </button>
+            </footer>
+            <dialog
+              aria-label={modal || 'Comparison'}
+              ref={pop}
+              className={css.modal}
+              data-wide={!!comparison || !!job.layouts}
+              onCancel={close}
+            >
+              <div className={css.modalTitle}>
+                {job.layouts && 'Compare layouts'}
+                {comparison ? 'Optimize layout' : modal}
+                <button type="button" aria-label="Close" title="Close" onClick={close}>
+                  <X size={18} />
+                </button>
+              </div>
+              {modal && (
+                <Projects
+                  key={modal}
+                  store={store}
+                  action={modal}
+                  scope={full || scope.target ? { ...scope, limit: pages.length } : scope}
+                  summary={`${count} · ${
+                    summary ? `${Math.round(summary.fill * 100)}% filled` : ''
+                  }`}
+                  close={close}
+                  ready={!!checked && !busy}
+                  manage={() => reveal('Presets')}
+                />
+              )}
+              {modal === 'Command palette' && (
+                <Commands
+                  actions={actions}
+                  jump={jump}
+                  close={close}
+                  reveal={reveal}
+                  issues={issues}
+                  store={store}
+                />
+              )}
+              {modal === 'Keyboard shortcuts' && <Shortcuts />}
+              {modal === 'Loaded fonts' && (
+                <div className={css.info}>
+                  <strong>
+                    {book?.settings.arabic} · {book?.settings.latin}
+                  </strong>
+                  <p>Loaded for the generated pages</p>
+                  {Array.from(
+                    new Set(
+                      Array.from(document.fonts)
+                        .filter(
+                          (face) => face.status === 'loaded' && face.family.startsWith('Studio'),
+                        )
+                        .map((face) => face.family),
+                    ),
+                  ).map((f) => (
+                    <span key={f}>{f}</span>
+                  ))}
+                </div>
+              )}
+              {modal === 'Appearance' && (
+                <div className={css.info}>
+                  <p>Editor theme · Printed pages keep their original colors.</p>
+                  <div className={css.themes} role="group" aria-label="Editor theme">
+                    {Object.entries({ Light: Sun, Dark: Moon, System: Monitor }).map(
+                      ([t, Icon]) => (
+                        <button
+                          type="button"
+                          key={t}
+                          aria-pressed={t === theme}
+                          onClick={() => setTheme(t)}
+                        >
+                          <Icon size={15} aria-hidden="true" />
+                          {t}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                </div>
+              )}
+              {(modal === 'Export PDF' || modal === 'Preview range') && (
+                <ScopeForm
+                  preview={modal === 'Preview range'}
+                  scope={scope}
+                  s={s}
+                  count={pages.length}
+                  number={number}
+                  exact={exact}
+                  review={() => dialog('Print preflight')}
+                  submit={(choice, compress, mode, filename, selected) => {
+                    close();
+                    if (modal === 'Preview range') {
+                      pending.current = undefined;
+                      pick();
+                      setScope(choice);
+                    } else {
+                      job.exportPDF(
+                        choice,
+                        compress,
+                        mode,
+                        filename,
+                        selected,
+                        mode === 'Current page' ? pages.slice(current, current + 1) : pages,
+                      );
+                    }
+                  }}
+                />
+              )}
+              {modal === 'Book statistics' && summary && book && (
+                <div className={css.info}>
+                  <strong>
+                    {exact ? 'Complete Quran' : 'Current selection'} · {count}
+                  </strong>
+                  {book.pagination && <PaginationStats report={book.pagination} />}
+                  <p>
+                    {book.exact ? 'Measured selection' : 'Preview averages'} · {book.pages.length}{' '}
+                    pages
+                  </p>
+                  <p>
+                    {(summary.words / book.pages.length).toFixed(1)} words per page ·{' '}
+                    {(summary.rows / book.pages.length).toFixed(1)} rows per page
+                  </p>
+                  <p>
+                    {(summary.words / summary.rows).toFixed(1)} words per row ·{' '}
+                    {Math.round(summary.fill * 100)}% utilization
+                  </p>
+                  <p>
+                    {s.format} · Arabic {s.size} pt · Albanian {s.translation} pt
+                  </p>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      close();
+                      job.refresh(true);
+                    }}
+                  >
                     Calculate exact page count
                   </button>
                 </div>
-              </div>
-            </Sidebar>
-            <Preview
-              pages={pages}
-              s={book?.settings ?? list[name]}
-              current={current}
-              go={go}
-              scope={
-                full
-                  ? 'Full book'
-                  : scopeLabel(scope.target ? { ...scope, limit: pages.length } : scope)
-              }
-              open={() => dialog('Preview range')}
-              zoom={setZoom}
-              warning={issues.find((v) => v.n === number)?.message || ''}
-              error={
-                rejection ? (
-                  <div className={css.error} role="alert">
-                    Adjustment reverted. {rejection}
-                  </div>
-                ) : (
-                  error && (
-                    <div role="alert" className={css.error}>
-                      <AlertTriangle size={17} />
-                      {error}
-                      {book && ' Showing previous layout.'}
-                      <button type="button" onClick={() => job.refresh()}>
-                        Retry
-                      </button>
-                    </div>
-                  )
-                )
-              }
-            />
-            <Sidebar
-              panel="page"
-              title={selection?.kind || 'Properties'}
-              open={!focus && panels.page}
-              close={() => toggle('page')}
-            >
-              <Inspector
-                page={pages[current]}
-                issues={issues}
-                open={dialog}
-                valid={!!checked}
-                {...settings}
-              />
-            </Sidebar>
-          </div>
-          <footer className={css.status}>
-            <button type="button" onClick={() => reveal('Document')}>
-              {s.format} · {s.landscape ? s.height : s.width} × {s.landscape ? s.width : s.height}{' '}
-              mm
-            </button>
-            <button type="button" onClick={() => reveal('Arabic typography')}>
-              Arabic {s.size} pt
-            </button>
-            <button type="button" onClick={() => reveal('Albanian typography')}>
-              Shqip {s.translation} pt
-            </button>
-            <span className={css.range}>
-              {pair ? `Pages ${pages[spread].n}–${pair.n}` : `Page ${number}`} of{' '}
-              {pages.at(-1)?.n || '–'} {rangeType}
-            </span>
-            <span>{zoom}%</span>
-            <button
-              type="button"
-              className={css.fill}
-              disabled={!book}
-              onClick={() => dialog('Book statistics')}
-            >
-              {pages[current]
-                ? `${Math.round(
-                    (100 * pages[current].used) / geometry(book!.settings).height,
-                  )}% filled`
-                : 'Statistics'}
-            </button>
-            {status === 'Cancelled' && (
-              <button type="button" onClick={() => job.refresh()}>
-                Refresh preview
-              </button>
-            )}
-            <div role="status">
-              {busy && <i />}
-              {status}
-            </div>
-            {busy && (
-              <button type="button" onClick={cancel}>
-                Cancel
-              </button>
-            )}
-            {checked && (
-              <button type="button" className={css.fonts} onClick={() => dialog('Loaded fonts')}>
-                Fonts ready
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => dialog('Print preflight')}
-              className={css.validation}
-              data-warning={!!error || !!warnings.length}
-            >
-              {error || warnings.length ? (
-                <AlertTriangle size={14} />
-              ) : (
-                checked && <CheckCircle2 size={14} />
               )}
-              {error ? '1 error' : validation}
-            </button>
-          </footer>
-          <dialog
-            aria-label={modal || 'Comparison'}
-            ref={pop}
-            className={css.modal}
-            data-wide={!!comparison || !!job.layouts}
-            onCancel={close}
-          >
-            <div className={css.modalTitle}>
-              {job.layouts && 'Compare layouts'}
-              {comparison ? 'Optimize layout' : modal}
-              <button type="button" aria-label="Close" title="Close" onClick={close}>
-                <X size={18} />
-              </button>
-            </div>
-            {modal && (
-              <Projects
-                key={modal}
-                store={store}
-                action={modal}
-                scope={full || scope.target ? { ...scope, limit: pages.length } : scope}
-                summary={`${count} · ${summary ? `${Math.round(summary.fill * 100)}% filled` : ''}`}
-                close={close}
-                ready={!!checked && !busy}
-                manage={() => reveal('Presets')}
-              />
-            )}
-            {modal === 'Command palette' && (
-              <Commands
-                actions={actions}
-                jump={jump}
-                close={close}
-                reveal={reveal}
-                issues={issues}
-                store={store}
-              />
-            )}
-            {modal === 'Keyboard shortcuts' && <Shortcuts />}
-            {modal === 'Loaded fonts' && (
-              <div className={css.info}>
-                <strong>
-                  {book?.settings.arabic} · {book?.settings.latin}
-                </strong>
-                <p>Loaded for the generated pages</p>
-                {Array.from(
-                  new Set(
-                    Array.from(document.fonts)
-                      .filter(
-                        (face) => face.status === 'loaded' && face.family.startsWith('Studio'),
-                      )
-                      .map((face) => face.family),
-                  ),
-                ).map((f) => (
-                  <span key={f}>{f}</span>
-                ))}
-              </div>
-            )}
-            {modal === 'Appearance' && (
-              <div className={css.info}>
-                <p>Editor theme · Printed pages keep their original colors.</p>
-                <div className={css.themes} role="group" aria-label="Editor theme">
-                  {Object.entries({ Light: Sun, Dark: Moon, System: Monitor }).map(([t, Icon]) => (
-                    <button
-                      type="button"
-                      key={t}
-                      aria-pressed={t === theme}
-                      onClick={() => setTheme(t)}
-                    >
-                      <Icon size={15} aria-hidden="true" />
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {(modal === 'Export PDF' || modal === 'Preview range') && (
-              <ScopeForm
-                preview={modal === 'Preview range'}
-                scope={scope}
-                s={s}
-                count={pages.length}
-                number={number}
-                exact={exact}
-                review={() => dialog('Print preflight')}
-                submit={(choice, compress, mode, filename, selected) => {
-                  close();
-                  if (modal === 'Preview range') {
-                    pending.current = undefined;
-                    pick();
-                    setScope(choice);
-                  } else {
-                    job.exportPDF(
-                      choice,
-                      compress,
-                      mode,
-                      filename,
-                      selected,
-                      mode === 'Current page' ? pages.slice(current, current + 1) : pages,
+              {job.layouts && <LayoutReport result={job.layouts} />}
+              {modal === 'Print preflight' && (
+                <Preflight
+                  job={job}
+                  current={current}
+                  ready={!!checked}
+                  pages={pages}
+                  visit={(issue, entire) => {
+                    close();
+                    const target = entire && job.inspection ? job.inspection.pages : pages;
+                    const word = target
+                      .find((p) => p.n === issue.n)
+                      ?.rows.flatMap((r) => r.cells)
+                      .find((c) => c.word.id === issue.id)?.word;
+                    if (target !== pages) {
+                      pending.current = { page: issue.n };
+                      setScope({ ...initial, limit: Infinity });
+                    } else go(issue.n - scope.start);
+                    const highlight = { kind: 'Arabic word', word, page: issue.n };
+                    select(highlight);
+                    setTimeout(
+                      () => select((prev) => (prev === highlight ? undefined : prev)),
+                      2500,
                     );
-                  }
-                }}
-              />
-            )}
-            {modal === 'Book statistics' && summary && book && (
-              <div className={css.info}>
-                <strong>
-                  {exact ? 'Complete Quran' : 'Current selection'} · {count}
-                </strong>
-                {book.pagination && <PaginationStats report={book.pagination} />}
-                <p>
-                  {book.exact ? 'Measured selection' : 'Preview averages'} · {book.pages.length}{' '}
-                  pages
-                </p>
-                <p>
-                  {(summary.words / book.pages.length).toFixed(1)} words per page ·{' '}
-                  {(summary.rows / book.pages.length).toFixed(1)} rows per page
-                </p>
-                <p>
-                  {(summary.words / summary.rows).toFixed(1)} words per row ·{' '}
-                  {Math.round(summary.fill * 100)}% utilization
-                </p>
-                <p>
-                  {s.format} · Arabic {s.size} pt · Albanian {s.translation} pt
-                </p>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    close();
-                    job.refresh(true);
                   }}
-                >
-                  Calculate exact page count
-                </button>
-              </div>
-            )}
-            {job.layouts && <LayoutReport result={job.layouts} />}
-            {modal === 'Print preflight' && (
-              <Preflight
-                job={job}
-                current={current}
-                ready={!!checked}
-                pages={pages}
-                visit={(issue, entire) => {
-                  close();
-                  const target = entire && job.inspection ? job.inspection.pages : pages;
-                  const word = target
-                    .find((p) => p.n === issue.n)
-                    ?.rows.flatMap((r) => r.cells)
-                    .find((c) => c.word.id === issue.id)?.word;
-                  if (target !== pages) {
-                    pending.current = { page: issue.n };
-                    setScope({ ...initial, limit: Infinity });
-                  } else go(issue.n - scope.start);
-                  const highlight = { kind: 'Arabic word', word, page: issue.n };
-                  select(highlight);
-                  setTimeout(() => select((prev) => (prev === highlight ? undefined : prev)), 2500);
-                }}
-              />
-            )}
-            {comparison && (
-              <div className={css.info}>
-                <Optimization result={comparison} />
-                {s.goal === 'Target pages' && comparison.after !== s.target && (
-                  <p>
-                    Closest tested result within the selected limits. Adjust the locked settings or
-                    minimum sizes to search further.
-                  </p>
-                )}
-                {Object.entries(comparison.chosen).map(
-                  ([k, v]) =>
-                    v !== s[k as keyof typeof s] && (
-                      <p key={k}>
-                        {changes[k] || k} · {String(s[k as keyof typeof s])} →{' '}
-                        {Number(Number(v).toFixed(3))}
-                      </p>
-                    ),
-                )}
-                <button
-                  type="button"
-                  className={css.primary}
-                  onClick={() => {
-                    edit(comparison.chosen);
-                    close();
-                  }}
-                >
-                  Apply and preview
-                </button>
-                <button type="button" onClick={() => store.saveCandidate(comparison.chosen)}>
-                  Save as new preset
-                </button>
-                <button type="button" onClick={close}>
-                  Discard changes
-                </button>
-              </div>
-            )}
-          </dialog>
-        </div>
-      </GuideContext.Provider>
-    </Workspace.Provider>
+                />
+              )}
+              {comparison && (
+                <div className={css.info}>
+                  <Optimization result={comparison} />
+                  {s.goal === 'Target pages' && comparison.after !== s.target && (
+                    <p>
+                      Closest tested result within the selected limits. Adjust the locked settings
+                      or minimum sizes to search further.
+                    </p>
+                  )}
+                  {Object.entries(comparison.chosen).map(
+                    ([k, v]) =>
+                      v !== s[k as keyof typeof s] && (
+                        <p key={k}>
+                          {changes[k] || k} · {String(s[k as keyof typeof s])} →{' '}
+                          {Number(Number(v).toFixed(3))}
+                        </p>
+                      ),
+                  )}
+                  <button
+                    type="button"
+                    className={css.primary}
+                    onClick={() => {
+                      edit(comparison.chosen);
+                      close();
+                    }}
+                  >
+                    Apply and preview
+                  </button>
+                  <button type="button" onClick={() => store.saveCandidate(comparison.chosen)}>
+                    Save as new preset
+                  </button>
+                  <button type="button" onClick={close}>
+                    Discard changes
+                  </button>
+                </div>
+              )}
+            </dialog>
+          </div>
+        </GuideContext.Provider>
+      </Workspace.Provider>
+    </ManualContext.Provider>
   );
 }

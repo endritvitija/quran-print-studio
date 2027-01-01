@@ -24,6 +24,7 @@ import { Page } from './engine/paginate';
 import { Settings, geometry, pixels } from './engine/settings';
 import { GuideContext } from './guides/editor';
 import GuideOptions from './guides/GuideOptions';
+import { EditButton, EditTools } from './manual/Tools';
 import Sheet from './Sheet';
 import css from './Studio.module.scss';
 import useCanvas from './useCanvas';
@@ -115,7 +116,7 @@ export default function Preview({
     if (!ref.current) return;
     if (scroll && Math.round(ref.current.scrollTop / step) !== i) ref.current.scrollTop = step * i;
     else if (!scroll) ref.current.scrollTop = 0;
-  }, [step, scroll, pages, i]);
+  }, [step, scroll, i]);
   const adjust = useCallback(
     (delta: number) => {
       set(Math.max(0.1, Math.min(4, scale + delta)));
@@ -207,6 +208,7 @@ export default function Preview({
         <div className={css.group} ref={menu}>
           {!focus && (
             <>
+              {!reading && <EditButton />}
               <button
                 type="button"
                 aria-label="Show guides"
@@ -277,6 +279,7 @@ export default function Preview({
           )}
         </div>
       </div>
+      <EditTools />
       <div
         className={css.canvas}
         role="region"

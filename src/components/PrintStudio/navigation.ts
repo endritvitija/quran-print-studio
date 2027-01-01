@@ -3,6 +3,8 @@ import { first, opening, Page } from './engine/paginate';
 import { Settings, geometry } from './engine/settings';
 import { names, ref } from './engine/source';
 import type { Issue } from './engine/validate';
+import { status } from './manual/apply';
+import { patchFor } from './manual/model';
 
 import divisions from '@/data/juz-to-chapter-verse-mappings.json';
 
@@ -14,6 +16,13 @@ export const filters = [
   'Orphan rows',
   'Below target',
   'Surah openings',
+  'Manually edited',
+  'Locked',
+  'Unreviewed',
+  'Reviewed',
+  'Approved',
+  'Needs review',
+  'Open notes',
 ];
 export const normalize = (s: string) =>
   s
@@ -75,10 +84,12 @@ export function locate(pages: Page[], target: Target) {
       ref(p.rows.at(-1)!.cells.at(-1)!.word) >= target.ayah!,
   );
 }
+// eslint-disable-next-line react-func/max-lines-per-function -- All generated page filters share one pass.
 export function categorize(pages: Page[], s: Settings, problems: Issue[], error: string) {
   const warnings = new Set(problems.map((i) => i.n));
   const errorPage = Number(error.match(/page (\d+)/i)?.[1]);
   const { height } = geometry(s);
+  // eslint-disable-next-line react-func/max-lines-per-function -- Index the view and review flags together.
   return pages.map((page, i) => {
     const { rows, n } = page;
     const head = rows[0] && first(rows[0]);
@@ -91,7 +102,17 @@ export function categorize(pages: Page[], s: Settings, problems: Issue[], error:
       ((!prev.end && (length === -1 ? rows.length : length) < s.pagination.minContinuationRows) ||
         rows.length === 1 ||
         first(rows[1]).c !== head.c);
+    const review = status(page, s);
+    const locked = !!s.manual && !!patchFor(s.manual, page)?.lock;
+    const noted =
+      !!head &&
+      !!s.manual?.notes.some(
+        (note) => !note.resolved && note.index >= head.index && note.index <= end!.index,
+      );
     return {
+      review,
+      locked,
+      noted,
       page,
       i,
       flags: [
@@ -100,8 +121,16 @@ export function categorize(pages: Page[], s: Settings, problems: Issue[], error:
         errorPage === n,
         !!end && !end.end,
         !!orphan,
-        page.used / height < s.pagination.preferredMinPageUtilization,
+        page.used / (page.local ? geometry(page.local).height : height) <
+          s.pagination.preferredMinPageUtilization,
         rows.some((r) => opening(first(r))),
+        !!page.manual,
+        locked,
+        review === 'Unreviewed',
+        review === 'Reviewed',
+        review === 'Approved',
+        review === 'Needs review',
+        noted,
       ],
     };
   });

@@ -143,3 +143,56 @@ artifacts under /tmp/qps-redesign.
 No new runtime dependencies. PDF generation still needs the existing Chromium installation and font
 assets. Settings and versions stay in the local browser. Further editorial review of continuations
 and physical printer proofing remain outside automated checks.
+
+# Manual page editing
+
+- [x] 1. Architecture analysis
+- [x] 2. Scoped layout overrides
+- [x] 3. Direct manipulation
+- [x] 4. Content redistribution
+- [x] 5. Optimization and locks
+- [x] 6. Review
+- [x] 7. Persistence and export
+- [ ] 8. Verification
+
+## 1. Architecture
+
+Inspected source, compose, paginate, book, smart, validate, drawing, SVG, PDF, useJob, project
+storage, guide and preview lifecycles. The automatic Book remains the source for local transactions.
+Use immutable Word.id and index with source fingerprints. Keep versioned editorial metadata in a
+separate branch of project settings so undo, JSON and versions share transactions. Resolve the
+branch before drawing. Keep private metadata out of PDF requests. Before changes the browser suite
+passed all 26 tests and the engine passed 86 tests.
+
+## 2–4. Local composition and editing
+
+Implemented the versioned manual model, projection, measured composer and scoped controls in
+manual/. Extended Page, settings, validation and book calculation to reuse automatic pages and check
+each changed source interval. Added toolbar, inspector and separate overlays in Preview, Sheet and
+Studio. Row and word moves change contiguous boundaries. Wrapped lines are rebuilt from immutable
+translation tokens. The six new engine tests use all 77,429 real source words with a deterministic
+measuring fixture. They include 2:282, 8 to 9, 109 to 110 and the closing Surahs. Corrected a
+boundary constraint that prevented extending a row and fixed the test fixture to measure running
+headers.
+
+## 5–7. Protection, review and publishing
+
+Added measured page candidates, content and layout protection, review fingerprints and anchored
+private notes. Page filters and thumbnails reflect editorial status. Applied local settings to
+drawings, thumbnails, preflight and PDF batches. The automatic optimizer evaluates actual layouts
+when overrides exist. Tested optimization of a book with a locked page, local adjustment preview,
+multi-page Undo, approval and reload. The PDF request omits the manual branch. Three Chromium tests
+passed using the real typefaces. Inspected the dragging, review and optimization captures and
+rendered the edited page PDF in PDFKit. The sample printed the amended 14 pt Arabic on B5 without
+editorial artwork. The measured pull preview checks real neighboring layouts and includes available
+and recoverable spacing.
+
+## 8. Verification stopped on request
+
+The six manual engine tests and three new browser tests passed before the final refinements.
+Captured light and dark interactions, including validation errors. A locked page retained identical
+SVG content on expanding to the 799-page book. The page 245 interaction ran into duplicate labels in
+the automation after the change. Renamed the footer setting to distinguish it from page navigation.
+The user asked to stop testing. Final edits and the full regression suite remain unverified. Local
+persistence depends on browser storage. Surah style inheritance uses the first word on each page. To
+preserve corrected boundaries, selections cutting through an anchored page require a broader range.

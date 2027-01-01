@@ -34,7 +34,12 @@ export function candidate(s: Settings, t: number): Settings {
 export async function optimize(s: Settings, job: Job) {
   checkSettings(s);
   const target = s.goal === 'Target pages';
-  const full = s.mode === 'Original Mushaf' || (s.mode === 'Fixed lines' && s.strict) || target;
+  const full =
+    !!s.manual?.pages.length ||
+    !!Object.keys(s.manual?.chapters ?? {}).length ||
+    s.mode === 'Original Mushaf' ||
+    (s.mode === 'Fixed lines' && s.strict) ||
+    target;
   const factors = [0, 0.25, 0.5, 0.75, 1];
   if (!full && s.goal === 'Balanced') factors.splice(3);
   if (!full && s.goal === 'Maximum readability') factors.splice(2);

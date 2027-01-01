@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/naming-convention -- Format and typeface names are display strings. */
 /* eslint-disable max-lines */
+import { assertManual } from '../manual/model';
+
 import { checkSmart, DEFAULT_SMART_PAGINATION, modes } from './smartSettings';
 import { v2 } from './v2';
 
@@ -153,7 +155,7 @@ export const defaults = {
   lockGap: false,
   lockSurah: false,
 };
-export type Settings = typeof defaults;
+export type Settings = typeof defaults & { manual?: import('../manual/model').Manual };
 export const traditionalPreset = {
   ...defaults,
   ...compactStyle,
@@ -281,7 +283,7 @@ function checkCompact(s: Settings) {
   }
 }
 function checkFields(s: Settings) {
-  (Object.keys(defaults) as (keyof Settings)[]).forEach((k) => {
+  (Object.keys(defaults) as (keyof typeof defaults)[]).forEach((k) => {
     const v = s[k];
     const [low, high] = limits[k] || [0, 200];
     const allowed = options[k as keyof typeof options] as (number | string)[] | undefined;
@@ -356,7 +358,8 @@ export function checkSettings(s: Settings): void {
   }
 }
 export function upgradeSettings(value: Settings): Settings {
-  const settings = {
+  const settings: Settings = {
+    manual: undefined,
     ...bookDefaults,
     ...traditionalFields,
     ...value,
@@ -381,6 +384,7 @@ export function upgradeSettings(value: Settings): Settings {
     settings.foot = Math.max(4, settings.foot);
   }
   // Keep older presets editable even when their binding margins need adjustment.
+  if (settings.manual !== undefined) assertManual(settings.manual);
   checkPreset(settings);
   return settings;
 }

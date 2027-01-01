@@ -41,6 +41,7 @@ export default function useJob(s: Settings, scope: Scope) {
   }>();
   const active = useRef<AbortController>();
   const firstLoad = useRef(true);
+  const committed = useRef<Book>();
   const scheduled = useRef<ReturnType<typeof setTimeout>>();
   const cancel = useCallback(() => {
     clearTimeout(scheduled.current);
@@ -114,6 +115,15 @@ export default function useJob(s: Settings, scope: Scope) {
     record(undefined);
     setAudit(undefined);
     compare(undefined);
+    if (committed.current?.settings === s) {
+      const next = committed.current;
+      committed.current = undefined;
+      setBook(next);
+      setExact(next.exact ? next.pages.length : undefined);
+      progress(next.exact ? 'Layout checked' : 'Preview checked');
+      busySet(false);
+      return undefined;
+    }
     setExact(undefined);
     busySet(true);
     progress('Updating…');
@@ -122,7 +132,7 @@ export default function useJob(s: Settings, scope: Scope) {
         firstLoad.current = false;
         refresh(fullScope.current === scope);
       },
-      firstLoad.current ? 0 : 260,
+      firstLoad.current || s.manual ? 0 : 260,
     );
     return () => {
       clearTimeout(scheduled.current);
@@ -179,6 +189,7 @@ export default function useJob(s: Settings, scope: Scope) {
       record({ book: source, pages, label, count });
       return `${label} checked`;
     });
+  // eslint-disable-next-line react-func/max-lines-per-function -- Validate the active layout before publication.
   const exportPDF = (
     choice: Scope,
     compact: boolean,
@@ -187,10 +198,14 @@ export default function useJob(s: Settings, scope: Scope) {
     selected: number[],
     visible: Page[],
   ) =>
+    // eslint-disable-next-line react-func/max-lines-per-function -- Validate and publish the selected layout.
     run(async (job) => {
       setAudit(undefined);
       job.progress('Preparing document…');
       const current = mode.startsWith('Current');
+      if (current && book?.settings !== s) {
+        throw Error('Wait for a validated layout before exporting.');
+      }
       const result = current ? book : await calculate(s, choice.selection, job);
       job.signal.throwIfAborted();
       if (!result) throw Error('Refresh the preview before export.');
@@ -220,6 +235,9 @@ export default function useJob(s: Settings, scope: Scope) {
     });
   return {
     book,
+    commitManual: (value: Book) => {
+      committed.current = value;
+    },
     displayScope,
     matchesScope: displayScope === scope,
     showFull: fullScope.current === scope,

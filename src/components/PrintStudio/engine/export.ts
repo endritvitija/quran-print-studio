@@ -1,5 +1,7 @@
 /* eslint-disable react-func/max-lines-per-function */
 /* eslint-disable no-await-in-loop -- Process one batch at a time for cancellation and bounded memory. */
+import { clean } from '../manual/model';
+
 import { Mark } from './drawing';
 import { Page, Progress } from './paginate';
 import { checkDrawing } from './preflight';
@@ -28,19 +30,23 @@ export default async function exportBook(
   let i = 0;
   while (i < pages.length) {
     signal.throwIfAborted();
+    const style = pages[i].local ?? clean(settings);
+    const key = JSON.stringify(style);
     const marks: Mark[][] = [];
     let count = 0;
     while (marks.length < 24 && count < 14000 && i + marks.length < pages.length) {
-      const page = checkDrawing(pages[i + marks.length], settings);
+      const sheet = pages[i + marks.length];
+      if (marks.length && JSON.stringify(sheet.local ?? clean(settings)) !== key) break;
+      const page = checkDrawing(sheet, settings);
       marks.push(page);
       count += page.length;
     }
     progress(`Rendering ${i + 1}–${i + marks.length} of ${pages.length}`);
     const firstPage = i + 1;
-    const result = await chunk(settings, marks, signal).catch(async () => {
+    const result = await chunk(style, marks, signal).catch(async () => {
       signal.throwIfAborted();
       progress(`Retrying from page ${firstPage}…`);
-      return chunk(settings, marks, signal);
+      return chunk(style, marks, signal);
     });
     const source = await PDFDocument.load(result);
     if (source.getPageCount() !== marks.length) {

@@ -6,7 +6,9 @@ import svg from './svg';
 
 // Source order, metrics and pair integrity are checked during calculate().
 // Independently reconcile the rendered marks against the validated rows.
-export function checkDrawing(page: Page, s: Settings) {
+// eslint-disable-next-line react-func/max-lines-per-function -- Reconcile the effective page settings.
+export function checkDrawing(page: Page, base: Settings) {
+  const s = page.local ?? base;
   const { n, rows } = page;
   const box = geometry(s, n);
   const inner = s.duplex ? isLeft(s, n) : s.rtl;
@@ -47,7 +49,7 @@ export async function inspect(pages: Page[], s: Settings, job: Job) {
     const page = pages[i];
     const marks = checkDrawing(page, s);
     count += marks.filter((m) => m[0] === 'ar').length;
-    const xml = svg(marks, s, page.n);
+    const xml = svg(marks, page.local ?? s, page.n);
     if (parser.parseFromString(xml, 'image/svg+xml').querySelector('parsererror')) {
       throw Error(`Invalid SVG on page ${page.n}. Check page elements.`);
     }

@@ -38,7 +38,7 @@ export default function Inspector({ store, unit, setUnit, page, issues, open, va
   const { s } = store;
   const { handleGuideFocus } = useContext(GuideContext)!;
   const { live } = useContext(GuideContext)!;
-  const box = geometry(live);
+  const box = geometry(page?.local ?? live);
   const format = (v: number) => +(v / units[unit]).toFixed(2);
   const area = `${format(box.width)} × ${format(box.height)} ${unit}`;
   const common = { store, unit, setUnit, onGuideFocus: handleGuideFocus };
@@ -93,7 +93,7 @@ export default function Inspector({ store, unit, setUnit, page, issues, open, va
           <b>{area}</b>
           <span>Effective inner</span>
           <b>
-            {format(pt(s.inner + s.gutter))} {unit}
+            {format(pt((page?.local ?? s).inner + (page?.local ?? s).gutter))} {unit}
           </b>
         </div>
       </div>

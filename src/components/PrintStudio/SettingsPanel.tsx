@@ -209,7 +209,11 @@ export default function SettingsPanel({
         key={key + unit}
         id={`${prefix}-${key}`}
         label={label}
-        reset={typeof defaults[key] === 'number' ? Number(defaults[key]) * factor : undefined}
+        reset={
+          typeof defaults[key as keyof typeof defaults] === 'number'
+            ? Number(defaults[key as keyof typeof defaults]) * factor
+            : undefined
+        }
         value={Number(value) * factor}
         unit={suffix}
         low={min * factor}

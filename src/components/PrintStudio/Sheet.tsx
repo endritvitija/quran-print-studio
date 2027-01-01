@@ -7,6 +7,8 @@ import svg from './engine/svg';
 import { GuideContext } from './guides/editor';
 import PageGuides from './guides/PageGuides';
 import reflow from './guides/reflow';
+import { useManual } from './manual/editor';
+import Overlay from './manual/Overlay';
 import css from './Studio.module.scss';
 import useSelection from './useSelection';
 import { useWorkspace } from './workspace';
@@ -20,13 +22,15 @@ interface SheetProps {
   leftPage?: boolean;
 }
 
-const Sheet = memo(({ page, s, scale, guides, leftPage, open }: SheetProps) => {
+const Sheet = memo(({ page: original, s, scale, guides, leftPage, open }: SheetProps) => {
+  const manual = useManual();
+  const page = manual.proposal?.pages[original.n - 1] ?? original;
   const editor = useContext(GuideContext)!;
-  const { live } = editor;
+  const live = page.local ?? editor.live;
   const box = useMemo(() => geometry(live, page.n, leftPage), [live, page.n, leftPage]);
   const proof = useMemo(() => {
     try {
-      const placed = reflow(page, s, live);
+      const placed = page.local ? page : reflow(page, s, live);
       const marks = draw(placed, live, box);
       return { rows: placed.rows, marks, markup: svg(marks, live, page.n) };
     } catch {
@@ -73,7 +77,10 @@ const Sheet = memo(({ page, s, scale, guides, leftPage, open }: SheetProps) => {
             <rect key={r.y} x={x} y={y + r.y} width={width} height={r.height} />
           ))}
       </svg>
-      {editing && (editor.enabled || rulers) && (
+      {manual.enabled && !page.blank && (
+        <Overlay page={page} original={original} box={box} scale={scale} />
+      )}
+      {editing && !manual.enabled && !page.local && (editor.enabled || rulers) && (
         <PageGuides box={box} scale={scale} right={leftPage === false} rulers={rulers} />
       )}
     </article>

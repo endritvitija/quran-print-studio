@@ -244,7 +244,10 @@ export default function Projects({ store, action, scope, summary, ready, close, 
   if (action === 'Export settings') {
     return (
       <div className={css.info}>
-        <p>Download typography, labels and layout settings for use in another project.</p>
+        <p>
+          Download typography, labels and layout settings. The JSON backup includes manual changes,
+          review records and private notes.
+        </p>
         <button
           type="button"
           disabled={!ready}

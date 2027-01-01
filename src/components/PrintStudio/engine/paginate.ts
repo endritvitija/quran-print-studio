@@ -39,6 +39,8 @@ export interface Placed extends Row {
   y: number;
 }
 export interface Page {
+  local?: Settings;
+  manual?: boolean;
   n: number;
   rows: Placed[];
   used: number;

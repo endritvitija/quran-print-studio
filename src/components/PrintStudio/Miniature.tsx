@@ -8,7 +8,8 @@ import svg from './engine/svg';
 import css from './Studio.module.scss';
 
 const drawings = new WeakMap<Page, { settings: Settings; markup: string }>();
-const Miniature = memo(({ page, s }: { page: Page; s: Settings }) => {
+const Miniature = memo(({ page, s: base }: { page: Page; s: Settings }) => {
+  const s = page.local ?? base;
   const id = useId().replace(/:/g, '');
   const { w, h } = geometry(s);
   let cached = drawings.get(page);

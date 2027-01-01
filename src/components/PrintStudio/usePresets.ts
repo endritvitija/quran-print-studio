@@ -111,7 +111,7 @@ export function usePresets() {
   };
   const select = (key: string) => {
     if (!list[key]) return;
-    set({ ...state, name: key, value: list[key] });
+    set({ ...state, name: key, value: { ...list[key], manual: s.manual } });
     back([...past.slice(-49), s]);
     ahead([]);
   };
@@ -140,7 +140,7 @@ export function usePresets() {
       if (key in list && !(key === name && action === 'Save')) {
         throw Error('Please choose a unique preset name.');
       }
-      const items = { ...custom, [key]: s };
+      const items = { ...custom, [key]: { ...s, manual: undefined } };
       if (action === 'Rename') delete items[name];
       set({ ...state, custom: items, name: key });
     } catch (e) {
@@ -174,7 +174,7 @@ export function usePresets() {
     project: state.project,
     projects: Object.keys(state.projects),
     versions: state.versions,
-    resetSaved: () => edit(state.saved),
+    resetSaved: () => edit({ manual: undefined, ...state.saved }),
     versionsChange: (versions: Version[]) => set({ ...state, versions }),
     name,
     custom,
@@ -188,7 +188,7 @@ export function usePresets() {
         window.alert('Please choose a unique preset name.');
         return;
       }
-      set({ ...state, custom: { ...custom, [key]: value } });
+      set({ ...state, custom: { ...custom, [key]: { ...value, manual: undefined } } });
     },
     remove,
     restore,
