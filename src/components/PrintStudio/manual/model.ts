@@ -29,6 +29,8 @@ export const groups = {
     'border',
     'headers',
     'bismillah',
+    'titleAlign',
+    'prayerAlign',
     'prayerScale',
     'titleSize',
     'borderInset',

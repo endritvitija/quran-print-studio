@@ -196,3 +196,21 @@ the automation after the change. Renamed the footer setting to distinguish it fr
 The user asked to stop testing. Final edits and the full regression suite remain unverified. Local
 persistence depends on browser storage. Surah style inheritance uses the first word on each page. To
 preserve corrected boundaries, selections cutting through an anchored page require a broader range.
+
+## 9. Auto-Fix Page
+
+The preview corner and Properties sidebar now open a measured page proposal. The editor compares
+local spacing and line breaks, validates the drawing and preserves source order before showing an
+alternative. A separate preview and checkbox are required for a change to a neighboring page.
+Approved pages, frozen layouts, locked rows and the dedicated openings stay intact. Apply uses the
+existing manual history and project storage. Restore original discards the pending proposal.
+
+On the B5 proof, page 4 changed from 100% to 94% at 11 rows and page 245 from 100% to 95.8% at 12
+rows. The edited complete PDF retained 799 pages. The renderer received all 77,429 Arabic and
+Albanian word pairs in order and 6,236 Ayah markers. The page 4 export matched the Single view
+coordinates and text. Facing view mirrors the gutter around the displayed pair, so the physical
+duplex placement can differ horizontally. The existing Single view shows the print placement.
+
+All 95 unit tests passed. All 32 Chromium cases passed across the main run and focused reruns. The
+locked-page test now checks the full approval label and refuses Auto-Fix on approved artwork. The
+preset export timed out during concurrent exports and passed separately.

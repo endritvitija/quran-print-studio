@@ -1,0 +1,88 @@
+article button.corner {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  border-color: var(--edge);
+  color: var(--ink);
+  font-size: 12px;
+}
+article:hover button.corner,
+article button.corner:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  article button.corner {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.panel {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  max-block-size: 65%;
+  padding: 10px 14px;
+  overflow: auto;
+  border-block-end: 1px solid var(--line);
+  font-size: 12px;
+  button.trigger {
+    border-color: var(--edge);
+    color: var(--green);
+  }
+
+  button:hover:not(:disabled) {
+    border-color: var(--green);
+  }
+  dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3px;
+    margin: 0;
+  }
+  dt,
+  ul {
+    color: var(--mute);
+  }
+  dd {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+  }
+  ul {
+    margin: 0;
+    padding-inline-start: 16px;
+  }
+  label,
+  .loading,
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .actions {
+    flex-wrap: wrap;
+    button {
+      flex: 1;
+      border-color: var(--line);
+      padding-inline: 4px;
+    }
+  }
+}
+.loading svg {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media print {
+  article button.corner,
+  .panel {
+    display: none;
+  }
+}

@@ -12,6 +12,7 @@ import { editable } from '../workspace';
 import { draft, insertPage, lock, review, rowChange, shiftWord, touch } from './actions';
 import { status, withManual } from './apply';
 import { empty, Manual, patchFor, Status } from './model';
+import useAutoFix from './useAutoFix';
 
 type Mode =
   | 'Current page'
@@ -61,6 +62,7 @@ export function useEditor({
   const [span, setSpan] = useState(3);
   const cancel = useRef<() => void>();
   const page = pages[current];
+  const fix = useAutoFix(book, page, ready && !hidden);
   const enabled = editing && !hidden && !!book;
   const s = book?.settings ?? store.s;
   const m = s.manual ?? empty();
@@ -71,6 +73,7 @@ export function useEditor({
   const scope =
     !cell && mode.startsWith('Selected') && mode !== 'Selected page range' ? 'Current page' : mode;
   const pick = (kind: Mode, w?: Word, p?: Page, extend = false) => {
+    fix.dismiss();
     if (p && p !== page) go(pages.indexOf(p));
     if (kind === 'Selected page range') {
       setFrom((p ?? page)?.n ?? 1);
@@ -87,6 +90,7 @@ export function useEditor({
     open();
   };
   const toggle = () => {
+    fix.dismiss();
     if (!enabled && !ready) return;
     setEditing(!enabled);
     setFrom(page?.n ?? 1);
@@ -221,6 +225,14 @@ export function useEditor({
       }
       const key = e.key.toLowerCase();
       const command = e.ctrlKey || e.metaKey;
+      if (fix.active) {
+        if (key === 'escape') {
+          fix.dismiss();
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        return;
+      }
       if (key === 'e' && !command && !e.altKey) toggle();
       else if (!enabled || !page) return;
       else if (key === 'escape') {
@@ -261,6 +273,8 @@ export function useEditor({
   });
   return {
     enabled,
+    hidden,
+    fix,
     toggle,
     mode: scope,
     setMode,

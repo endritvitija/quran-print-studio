@@ -21,6 +21,7 @@ import { fontCss, fonts } from './engine/measure';
 import { compact, geometry, units } from './engine/settings';
 import { GuideContext, useGuideEditor } from './guides/editor';
 import Inspector from './Inspector';
+import AutoFixPanel from './manual/AutoFix';
 import { ManualContext, useEditor } from './manual/editor';
 import ManualPanel from './manual/Panel';
 import { Target, locate } from './navigation';
@@ -305,6 +306,7 @@ export default function Studio() {
     },
     accept: job.commitManual,
   });
+  const previewPage = manual.fix.active?.result?.candidate?.pages[number - 1] ?? pages[current];
   const pageSettings = { ...settings, onGuideFocus: editor.handleGuideFocus };
   return (
     <ManualContext.Provider value={manual}>
@@ -445,13 +447,17 @@ export default function Studio() {
                 panel="page"
                 title={manual.enabled ? 'Page editor' : selection?.kind || 'Properties'}
                 open={!focus && panels.page}
-                close={() => toggle('page')}
+                close={() => {
+                  manual.fix.dismiss();
+                  toggle('page');
+                }}
               >
+                <AutoFixPanel />
                 {manual.enabled ? (
                   <ManualPanel />
                 ) : (
                   <Inspector
-                    page={pages[current]}
+                    page={previewPage}
                     issues={issues}
                     open={dialog}
                     valid={!!checked}
@@ -482,10 +488,10 @@ export default function Studio() {
                 disabled={!book}
                 onClick={() => dialog('Book statistics')}
               >
-                {pages[current]
+                {previewPage
                   ? `${Math.round(
-                      (100 * pages[current].used) /
-                        geometry(pages[current].local ?? book!.settings).height,
+                      (100 * previewPage.used) /
+                        geometry(previewPage.local ?? book!.settings).height,
                     )}% filled`
                   : 'Statistics'}
               </button>

@@ -29,6 +29,7 @@ import {
 } from './actions';
 import { withManual, status } from './apply';
 import { content, end, start } from './model';
+import { autoFix } from './optimizePage';
 
 import lines from '@/data/print-lines.json';
 import codes from '@/data/print-v2.json';
@@ -186,4 +187,70 @@ it('guards locks, detects approval changes and persists geometry without storing
   const updated = withManual(global, saved);
   expect(updated.pages.find((v) => start(v).id === start(p).id)?.rows).toEqual(p.rows);
   expect(() => optimized(result, p, 'Improve word distribution')).toThrow(/locked/);
+});
+
+it('auto-fixes one page while retaining all 77,429 word pairs and manual instructions', () => {
+  const page = book.pages[4];
+  const m = draft(book);
+  const patch = touch(m, page);
+  patch.style = { size: 15, top: 12 };
+  const anchor = first(page.rows[1]).index;
+  lineBreak(m, page, anchor, 'Locked');
+  const original = withManual(book, m);
+  const saved = JSON.stringify(m);
+  const result = autoFix(original, original.pages[4]);
+  expect(result.after.utilization).toBeGreaterThan(result.before.utilization);
+  expect(result.candidate).toBeDefined();
+  const next = result.candidate!;
+  expect(next.pages).toHaveLength(book.pages.length);
+  expect(next.pages.every((p, i) => i === 4 || p === original.pages[i])).toBe(true);
+  expect(next.pages[4].rows.some((row) => first(row).index === anchor)).toBe(true);
+  expect(next.pages[4].local).toMatchObject(patch.style);
+  expect(next.settings.manual?.breaks).toEqual(m.breaks);
+  expect({ ...next.settings, manual: undefined }).toEqual(settings);
+  expect(JSON.stringify(m)).toEqual(saved);
+  const all = next.pages.flatMap(content);
+  expect(all).toHaveLength(77429);
+  expect(all.every((w, i) => w === words[i])).toBe(true);
+  const reload = withManual(book, JSON.parse(JSON.stringify(next.settings.manual)));
+  expect(checkDrawing(reload.pages[4], reload.settings)).toEqual(
+    checkDrawing(next.pages[4], next.settings),
+  );
+});
+
+it('refuses to reflow protected layouts, rows and openings or cross a protected boundary', () => {
+  const m = draft(book);
+  lock(m, book.pages[3], settings, 'Full');
+  rowChange(m, book.pages[5], book.pages[5].rows[0], { locked: true });
+  const original = withManual(book, m);
+  [0, 1, 3, 5].forEach((i) => {
+    const result = autoFix(original, original.pages[i]);
+    expect(result.candidate).toBeUndefined();
+    expect(result.reason).toMatch(/opening|locked/);
+  });
+  expect(() => autoFix(original, original.pages[4], 4)).toThrow(/protected/);
+});
+
+it('repairs a row overlap and aligns a Surah opening without changing global decorations', () => {
+  const index = book.pages.findIndex((p) =>
+    p.rows.some((r) => first(r).c === 3 && first(r).v === 1 && first(r).p === 1),
+  );
+  const source = book.pages[index];
+  const pages = [...book.pages];
+  pages[index] = {
+    ...source,
+    rows: source.rows.map((row, i) => (i === 1 ? { ...row, y: source.rows[0].y } : row)),
+  };
+  const original = { ...book, pages, settings: { ...settings, titleAlign: 'Left' } };
+  const result = autoFix(original, pages[index]);
+  expect(result.before.issues.has('unsafe')).toBe(true);
+  expect(result.before.issues.has('alignment')).toBe(true);
+  expect(result.after.issues.has('unsafe')).toBe(false);
+  expect(result.after.issues.has('alignment')).toBe(false);
+  const next = result.candidate!;
+  expect(next.settings.titleAlign).toBe('Left');
+  const corrected = next.pages[index];
+  expect(corrected.local?.titleAlign).toBe('Center');
+  expect(content(corrected)).toEqual(content(source));
+  checkDrawing(corrected, next.settings);
 });

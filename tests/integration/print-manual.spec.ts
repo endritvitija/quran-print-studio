@@ -39,7 +39,7 @@ test('local typography, private notes and approved geometry survive reload and e
   await page.getByLabel('Editorial note').fill('Private proof note');
   await button(page, 'Add note').click();
   await button(page, 'Approve and lock').click();
-  await expect(panel(page).getByText('Approved', { exact: true })).toBeVisible();
+  await expect(panel(page).getByText('Full · Approved', { exact: true })).toBeVisible();
   await expect(button(page, 'All changes saved')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('status')).toHaveText('Preview checked');
@@ -48,8 +48,13 @@ test('local typography, private notes and approved geometry survive reload and e
   await button(page, 'Edit page').click();
   await button(page, 'Review').click();
   await expect(panel(page).getByText('Private proof note')).toBeVisible();
-  await expect(panel(page).getByText('Approved', { exact: true })).toBeVisible();
+  await expect(panel(page).getByText('Full · Approved', { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('review.png') });
+  await panel(page).getByRole('button', { name: 'Auto-Fix Page' }).click();
+  await expect(panel(page)).toContainText('This page is locked or approved');
+  await expect(button(page, 'Apply changes')).toBeDisabled();
+  await button(page, 'Restore original').click();
+  expect(await svg(page, 3)).toBe(corrected);
   await button(page, 'Export PDF').click();
   await page.locator('#print-content').selectOption('Current page');
   const data = page.waitForRequest('**/api/print-studio/pdf');

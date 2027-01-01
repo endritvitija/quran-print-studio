@@ -7,6 +7,7 @@ import svg from './engine/svg';
 import { GuideContext } from './guides/editor';
 import PageGuides from './guides/PageGuides';
 import reflow from './guides/reflow';
+import { AutoFixButton } from './manual/AutoFix';
 import { useManual } from './manual/editor';
 import Overlay from './manual/Overlay';
 import css from './Studio.module.scss';
@@ -24,7 +25,8 @@ interface SheetProps {
 
 const Sheet = memo(({ page: original, s, scale, guides, leftPage, open }: SheetProps) => {
   const manual = useManual();
-  const page = manual.proposal?.pages[original.n - 1] ?? original;
+  const page =
+    (manual.fix.active?.result?.candidate ?? manual.proposal)?.pages[original.n - 1] ?? original;
   const editor = useContext(GuideContext)!;
   const live = page.local ?? editor.live;
   const box = useMemo(() => geometry(live, page.n, leftPage), [live, page.n, leftPage]);
@@ -77,12 +79,17 @@ const Sheet = memo(({ page: original, s, scale, guides, leftPage, open }: SheetP
             <rect key={r.y} x={x} y={y + r.y} width={width} height={r.height} />
           ))}
       </svg>
-      {manual.enabled && !page.blank && (
+      <AutoFixButton target={original} />
+      {!manual.fix.active && manual.enabled && !page.blank && (
         <Overlay page={page} original={original} box={box} scale={scale} />
       )}
-      {editing && !manual.enabled && !page.local && (editor.enabled || rulers) && (
-        <PageGuides box={box} scale={scale} right={leftPage === false} rulers={rulers} />
-      )}
+      {editing &&
+        !manual.fix.active &&
+        !manual.enabled &&
+        !page.local &&
+        (editor.enabled || rulers) && (
+          <PageGuides box={box} scale={scale} right={leftPage === false} rulers={rulers} />
+        )}
     </article>
   );
 });

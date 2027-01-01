@@ -50,6 +50,8 @@ const labels: Record<Key, string> = {
   border: 'Border',
   headers: 'Surah title',
   bismillah: 'Bismillah',
+  titleAlign: 'Surah alignment',
+  prayerAlign: 'Bismillah alignment',
   prayerScale: 'Bismillah scale',
   titleSize: 'Title size',
   borderInset: 'Border inset',
