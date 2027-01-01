@@ -52,96 +52,96 @@ export default function SmartPagination({ store }: { store: Store }) {
         'Keep Short Surahs Together',
         'Keep short surahs on one page when space permits.',
       )}
-      {toggle(
-        'preventOrphanRows',
-        'Prevent Orphan Rows',
-        'Avoid short continuations on new pages.',
-      )}
+      {toggle('preventOrphanRows', 'Prevent Orphan Rows', 'Avoid isolated continuations.')}
       {toggle(
         'preferSurahEndings',
         'Prefer Surah Page Endings',
         'Favor a surah boundary when the page is sufficiently full.',
       )}
-      <strong className={css.wide}>Advanced</strong>
-      {number(
-        'minContinuationRows',
-        'Minimum Continuation Rows',
-        'Preferred minimum rows after an unavoidable split.',
-      )}
-      {number(
-        'lookbackRows',
-        'Lookback Rows',
-        'Rows to reconsider near a break. Difficult splits get a second search up to ten rows.',
-      )}
-      {number(
-        'lookaheadPages',
-        'Lookahead Pages',
-        'Compare the next one to five pages. Larger windows take longer.',
-      )}
-      {number(
-        'shortSurahThreshold',
-        'Short Surah Threshold',
-        'Maximum share of one page for strong surah protection.',
-        '%',
-      )}
-      {number(
-        'preferredMinPageUtilization',
-        'Preferred Minimum Page Utilization',
-        'Penalize excess whitespace below this fill level.',
-        '%',
-      )}
-      {toggle(
-        'adaptiveHorizontalSpacing',
-        'Adaptive Horizontal Spacing',
-        'Tighten gaps when needed. Short surah openings can exceed the usual maximum gap to fill the row.',
-      )}
-      {toggle(
-        'adaptiveVerticalSpacing',
-        'Adaptive Vertical Spacing',
-        'Reduce spacing evenly across a page only when needed.',
-      )}
-      {toggle(
-        'adaptiveTranslationWrapping',
-        'Adaptive Translation Wrapping',
-        'Reconsider line breaks at spaces in the Albanian translation.',
-      )}
-      <strong className={css.wide}>Spacing limits</strong>
-      {number(
-        'minWordGap',
-        'Minimum Word Gap',
-        'Smallest permitted adaptive gap between word blocks.',
-        'mm',
-      )}
-      {number(
-        'minRowGap',
-        'Minimum Row Gap',
-        'Minimum gap between rows, excluding separators.',
-        'mm',
-      )}
-      {number(
-        'minTranslationGap',
-        'Minimum Translation Gap',
-        'Minimum space between Arabic and Albanian.',
-        'mm',
-      )}
-      {number('minSurahGap', 'Minimum Surah Gap', 'Minimum space after a surah opening.', 'mm')}
-      <strong className={css.wide}>Locked settings</strong>
-      {toggle(
-        'lockArabicFontSize',
-        'Lock Arabic Font Size',
-        'Keep the Arabic font size when optimizing.',
-      )}
-      {toggle(
-        'lockTranslationFontSize',
-        'Lock Translation Font Size',
-        'Keep the Albanian font size when optimizing.',
-      )}
-      {toggle('lockMargins', 'Lock Margins', 'Keep all paper margins when optimizing.')}
-      {toggle(
-        'lockPageSize',
-        'Lock Physical Page Size',
-        'Keep the selected dimensions. Automatic pagination always preserves paper size.',
-      )}
+      <details className={css.wide}>
+        <summary>Advanced</summary>
+        <div className={css.advanced}>
+          {number(
+            'minContinuationRows',
+            'Minimum Continuation Rows',
+            'Preferred minimum rows after an unavoidable split.',
+          )}
+          {number(
+            'lookbackRows',
+            'Lookback Rows',
+            'Rows to reconsider near a break. Difficult splits get a second search up to ten rows.',
+          )}
+          {number(
+            'lookaheadPages',
+            'Lookahead Pages',
+            'Compare the next one to five pages. Larger windows take longer.',
+          )}
+          {number(
+            'shortSurahThreshold',
+            'Short Surah Threshold',
+            'Maximum share of one page for strong surah protection.',
+            '%',
+          )}
+          {number(
+            'preferredMinPageUtilization',
+            'Preferred Minimum Page Utilization',
+            'Penalize excess whitespace below this fill level.',
+            '%',
+          )}
+          {toggle(
+            'adaptiveHorizontalSpacing',
+            'Adaptive Horizontal Spacing',
+            'Tighten gaps when needed. Short surah openings can exceed the usual maximum gap to fill the row.',
+          )}
+          {toggle(
+            'adaptiveVerticalSpacing',
+            'Adaptive Vertical Spacing',
+            'Reduce spacing evenly across a page only when needed.',
+          )}
+          {toggle(
+            'adaptiveTranslationWrapping',
+            'Adaptive Translation Wrapping',
+            'Reconsider line breaks at spaces in the Albanian translation.',
+          )}
+          <strong className={css.wide}>Spacing limits</strong>
+          {number(
+            'minWordGap',
+            'Minimum Word Gap',
+            'Smallest permitted adaptive gap between word blocks.',
+            'mm',
+          )}
+          {number(
+            'minRowGap',
+            'Minimum Row Gap',
+            'Minimum gap between rows, excluding separators.',
+            'mm',
+          )}
+          {number(
+            'minTranslationGap',
+            'Minimum Translation Gap',
+            'Minimum space between Arabic and Albanian.',
+            'mm',
+          )}
+          {number('minSurahGap', 'Minimum Surah Gap', 'Minimum space after a surah opening.', 'mm')}
+          <strong className={css.wide}>Locked settings</strong>
+          {toggle(
+            'lockArabicFontSize',
+            'Lock Arabic Font Size',
+            'Keep the Arabic font size when optimizing.',
+          )}
+          {toggle(
+            'lockTranslationFontSize',
+            'Lock Translation Font Size',
+            'Keep the Albanian font size when optimizing.',
+          )}
+          {toggle('lockMargins', 'Lock Margins', 'Keep all paper margins when optimizing.')}
+          {toggle(
+            'lockPageSize',
+            'Lock Physical Page Size',
+            'Keep the selected dimensions. Automatic pagination always preserves paper size.',
+          )}
+        </div>
+      </details>
       <button type="button" className={css.wide} onClick={() => change(recommended)}>
         Reset to Recommended Settings
       </button>

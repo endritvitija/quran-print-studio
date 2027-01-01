@@ -1,7 +1,8 @@
 /* eslint-disable react-func/max-lines-per-function */
 /* eslint-disable no-await-in-loop -- Process one batch at a time for cancellation and bounded memory. */
-import { draw, Mark } from './drawing';
+import { Mark } from './drawing';
 import { Page, Progress } from './paginate';
+import { checkDrawing } from './preflight';
 import { geometry, Settings } from './settings';
 
 async function chunk(settings: Settings, pages: Mark[][], signal: AbortSignal) {
@@ -30,7 +31,7 @@ export default async function exportBook(
     const marks: Mark[][] = [];
     let count = 0;
     while (marks.length < 24 && count < 14000 && i + marks.length < pages.length) {
-      const page = draw(pages[i + marks.length], settings);
+      const page = checkDrawing(pages[i + marks.length], settings);
       marks.push(page);
       count += page.length;
     }
@@ -60,17 +61,13 @@ export default async function exportBook(
     i += marks.length;
   }
   signal.throwIfAborted();
-  progress('Checking PDF dimensions…');
+  progress('Generating PDF…');
   const bytes = await doc.save({ useObjectStreams: compact });
+  progress('Checking PDF dimensions and fonts…');
   const check = await PDFDocument.load(bytes);
-  if (
-    check.getPageCount() !== pages.length ||
-    check
-      .getPages()
-      .some((p) => Math.abs(p.getWidth() - w) > 0.01 || Math.abs(p.getHeight() - h) > 0.01)
-  ) {
-    throw Error('Final PDF dimensions or page count failed validation.');
-  }
+  const { default: audit } = await import('./auditPdf');
+  const fonts = audit(check, pages.length, w, h);
   signal.throwIfAborted();
-  return new Blob([bytes], { type: 'application/pdf' });
+  progress('Preparing download…');
+  return { file: new Blob([bytes], { type: 'application/pdf' }), fonts, w, h, count: pages.length };
 }

@@ -30,6 +30,42 @@ export const pageDefaults = (format: Format) => {
 export const traditional = 'Traditional Compact Mushaf';
 export const quranBorder = 'Quran border';
 const bookDefaults = {
+  openingLayout: 'Rounded',
+  openingVertical: 'Center',
+  openingHorizontal: 'Center',
+  openingWidth: 100,
+  openingOffset: 0,
+  openingGap: 0,
+  openingFrame: 'Inherit',
+  openingTitle: 'Inherit',
+  openingScale: 100,
+  titleArabic: true,
+  titleMeaning: true,
+  titlePlace: true,
+  titleName: true,
+  titleSize: 13,
+  titleWeight: 600,
+  titleAlign: 'Center',
+  titleTop: 0,
+  titleBottom: 0,
+  prayerScale: 100,
+  prayerAlign: 'Center',
+  prayerTop: 0,
+  prayerBottom: 0,
+  translationAlign: 'Center',
+  arabicInk: '#101010',
+  headingInk: '#101010',
+  headerInk: '#101010',
+  footerInk: '#101010',
+  markerInk: '#101010',
+  borderInk: '#777777',
+  borderInset: 2.2,
+  borderWeight: 0.45,
+  footerSize: 9,
+  footerStyle: 'Plain',
+  headerSize: 10,
+  headerRule: false,
+  headerReverse: false,
   pagination: DEFAULT_SMART_PAGINATION,
   separateOpening: true,
   surahNames: {} as Record<number, string>,
@@ -160,7 +196,18 @@ export const presets: Record<string, Settings> = {
     goal: 'Compact',
   },
 };
+const alignment = ['Left', 'Center', 'Right'];
 export const options = {
+  openingLayout: ['Rounded', 'Standard'],
+  openingVertical: ['Center', 'Top', 'Bottom', 'Custom'],
+  openingHorizontal: alignment,
+  openingFrame: ['Inherit', 'Fine border', 'None'],
+  openingTitle: ['Inherit', 'Name only', 'Hidden'],
+  titleWeight: [400, 500, 600, 700],
+  titleAlign: alignment,
+  prayerAlign: alignment,
+  translationAlign: alignment,
+  footerStyle: ['Plain', 'Parentheses', 'Dashes'],
   format: Object.keys(formats),
   arabic: [v2, 'Naskh', 'Hafs + Naskh'],
   latin: ['Source Serif 4', 'Figtree'],
@@ -177,6 +224,16 @@ export const options = {
   goal: ['Maximum readability', 'Balanced', 'Compact', 'Minimum pages', 'Target pages'],
 };
 export const limits: Partial<Record<keyof Settings, number[]>> = {
+  titleWeight: [400, 700],
+  openingWidth: [45, 100],
+  openingScale: [50, 160],
+  openingGap: [0, 30],
+  titleSize: [7, 20],
+  prayerScale: [50, 160],
+  footerSize: [6, 12],
+  headerSize: [6, 12],
+  borderInset: [1, 12],
+  borderWeight: [0.1, 2],
   firstPage: [1, 99999],
   weight: [400, 700],
   width: [70, 600],
@@ -255,6 +312,7 @@ function checkNames(names: Record<number, string>, count: number) {
     throw Error('Invalid printed names. Check the book labels.');
   }
 }
+// eslint-disable-next-line react-func/max-lines-per-function -- Keep dependent checks and event handlers in one scope.
 function checkPreset(s: Settings): void {
   checkFields(s);
   checkSmart(s.pagination);
@@ -278,6 +336,15 @@ function checkPreset(s: Settings): void {
     throw Error('Reserve at least 4 mm for the running header.');
   }
   if (s.number !== 'Off' && s.foot < 4) throw Error('Reserve at least 4 mm for the page number.');
+  if (s.number !== 'Off' && s.footerSize > pt(s.foot)) {
+    throw Error('Increase footer height to fit the page number.');
+  }
+  if (
+    (s.border || s.openingFrame === 'Fine border') &&
+    s.borderInset + 1 > Math.min(s.inner + s.gutter, s.outer, s.top, s.bottom)
+  ) {
+    throw Error('Decrease border inset or increase margins.');
+  }
   if (s.border && Math.min(s.inner + s.gutter, s.outer, s.top, s.bottom) < 4) {
     throw Error('The border needs 4 mm of margin on each side.');
   }

@@ -44,16 +44,16 @@ test('the six-page preview loads only opening words and fonts', async ({ page })
   const fonts = resources.filter((url) => url.includes('/v2/woff2/'));
   expect(fonts.length).toBeGreaterThan(0);
   expect(fonts.length).toBeLessThan(15);
-  await expect(page.locator('footer')).toContainText('6 pages · preview');
+  await expect(page.locator('footer')).toContainText('of 6 · preview');
   await page.getByTitle('Preview range').click();
   const dialog = page.getByRole('dialog');
   await dialog.locator('select').first().selectOption('First 12 pages');
   await dialog.getByText('Update preview').click();
-  await expect(page.locator('footer')).toContainText('12 pages · preview');
+  await expect(page.locator('footer')).toContainText('of 12 · preview');
   await page.getByTitle('Preview range').click();
   await dialog.locator('select').first().selectOption('First 6 pages');
   await dialog.getByText('Update preview').click();
-  await expect(page.locator('footer')).toContainText('6 pages · preview');
+  await expect(page.locator('footer')).toContainText('of 6 · preview');
 });
 
 test('facing pages put the wider margins at the spine in both binding directions', async ({
@@ -101,8 +101,11 @@ test('facing pages put the wider margins at the spine in both binding directions
   await page.getByTitle('Single').click();
   await expect(page.locator('article')).toHaveAttribute('aria-label', 'Book page 2');
   await page.getByTitle('Facing').click();
-  await page.getByText('Document', { exact: true }).click();
-  await page.getByLabel('Binding', { exact: true }).selectOption('Left to right');
+  await page.locator('#page-settings summary').filter({ hasText: 'Document' }).click();
+  await page
+    .locator('#page-settings')
+    .getByLabel('Binding', { exact: true })
+    .selectOption('Left to right');
   await expect(page.getByRole('status')).toHaveText('Preview checked');
   await checkSpread(1, 2);
   await next.click();
@@ -112,8 +115,8 @@ test('facing pages put the wider margins at the spine in both binding directions
 });
 
 test('equal binding and outer margins block export until corrected', async ({ page }) => {
-  await page.locator('summary').filter({ hasText: 'Margins' }).click();
-  await page.getByLabel('Outer', { exact: true }).fill('18');
+  await page.locator('#page-settings summary').filter({ hasText: 'Margins' }).click();
+  await page.locator('#page-settings').getByLabel('Outer', { exact: true }).fill('18');
   await expect(page.getByRole('main').getByRole('alert')).toContainText('inner margin');
   await expect(page.getByTitle('Export PDF')).toBeDisabled();
   await page.getByRole('spinbutton', { name: 'Binding gutter' }).fill('3');
@@ -130,6 +133,7 @@ test('book and page settings open independently and preserve edits', async ({ pa
   await expect(paper.locator('summary')).toHaveText(['Document', 'Margins', 'Spacing']);
   expect((await book.boundingBox())!.x).toBeLessThan((await preview.boundingBox())!.x);
   expect((await paper.boundingBox())!.x).toBeGreaterThan((await preview.boundingBox())!.x);
+  await book.getByRole('button', { name: 'Layout', exact: true }).click();
   await book.getByText('Optimization', { exact: true }).click();
   await expect(openSections).toHaveCount(0);
   await paper.getByText('Document', { exact: true }).click();
@@ -180,6 +184,7 @@ test('first six generated pages are stable through zoom, full pagination and ran
 }, info) => {
   await page.getByTitle('Single').click();
   test.setTimeout(150000);
+  await page.getByRole('button', { name: 'Design', exact: true }).click();
   await expect(page.getByLabel('Typeface')).toHaveValue('Uthmanic V2');
   await expect(page.getByLabel('Font family')).toHaveValue('Source Serif 4');
   await expect(page.locator('article text[direction="rtl"]').first()).toHaveAttribute(
@@ -200,8 +205,11 @@ test('first six generated pages are stable through zoom, full pagination and ran
     if (n < 6) await page.getByTitle('Next page').click();
   }
   await page.getByTitle('Zoom out').click();
+  await page.getByRole('button', { name: 'Pages', exact: true }).click();
   await page.getByText('Calculate exact page count').first().click();
   await expect(page.getByRole('status')).toHaveText('Layout checked');
+  await expect(sheet).toHaveAttribute('aria-label', 'Book page 6');
+  await page.getByRole('button', { name: 'Go to page 1', exact: true }).click();
   for (let n = 1; n <= 6; n += 1) {
     await expect(sheet).toHaveAttribute('aria-label', `Book page ${n}`);
     expect(await sheet.locator('div > svg').innerHTML()).toBe(preview[n - 1]);
@@ -219,20 +227,25 @@ test('first six generated pages are stable through zoom, full pagination and ran
 test('small fixed layout rejects overflow and original layout can fit larger paper', async ({
   page,
 }) => {
-  await page.getByText('Document', { exact: true }).click();
-  await page.getByLabel('Book format').selectOption('A5');
-  await page.getByLabel('Binding', { exact: true }).selectOption('Left to right');
+  await page.locator('#page-settings summary').filter({ hasText: 'Document' }).click();
+  await page.locator('#page-settings').getByLabel('Book format').selectOption('A5');
+  await page
+    .locator('#page-settings')
+    .getByLabel('Binding', { exact: true })
+    .selectOption('Left to right');
   await page.getByText('Layout', { exact: true }).first().click();
-  await page.getByLabel('Layout mode').selectOption('Fixed lines');
+  await page.locator('summary').filter({ hasText: 'Layout' }).click();
+  await page.locator('#flow-mode').selectOption('Fixed lines');
   await page.getByLabel('Rows per page').fill('25');
   await page.getByLabel('Require the chosen row count').check();
   await expect(page.locator('div[role="alert"]')).toContainText('height');
   await expect(page.getByTitle('Export PDF')).toBeDisabled();
-  await page.getByLabel('Book format').selectOption('Custom');
-  await page.getByLabel('Width', { exact: true }).fill('310');
-  await page.getByLabel('Height', { exact: true }).fill('430');
-  await page.getByLabel('Layout mode').selectOption('Original Mushaf');
+  await page.locator('#page-settings').getByLabel('Book format').selectOption('Custom');
+  await page.locator('#page-settings').getByLabel('Width', { exact: true }).fill('310');
+  await page.locator('#page-settings').getByLabel('Height', { exact: true }).fill('430');
+  await page.locator('#flow-mode').selectOption('Original Mushaf');
   await expect(page.getByRole('status')).toHaveText('Preview checked');
+  await page.getByRole('button', { name: 'Pages', exact: true }).click();
   await page.getByText('Calculate exact page count').first().click();
   await expect(page.getByText('604 pages · exact').first()).toBeVisible();
 });
@@ -280,6 +293,8 @@ test('opt-in complete book export keeps all original pairs and verse markers', a
 });
 
 test('preset edits, optimizer and a reflowed ayah preserve the original text', async ({ page }) => {
+  await page.getByRole('button', { name: 'Design', exact: true }).click();
+  await page.locator('summary').filter({ hasText: 'Book style' }).click();
   const settings = page.getByLabel('Current preset');
   await settings.selectOption('A4 — Balanced');
   await page.getByText('Arabic typography', { exact: true }).click();
@@ -292,6 +307,7 @@ test('preset edits, optimizer and a reflowed ayah preserve the original text', a
     '18',
   );
   await page.getByTitle('Redo').click();
+  await expect(page.getByRole('status')).toHaveText('Preview checked');
   page.once('dialog', (dialog) => dialog.accept('Print proof'));
   await page.getByTitle('Save preset').click();
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -301,7 +317,7 @@ test('preset edits, optimizer and a reflowed ayah preserve the original text', a
     '20',
   );
   await page.getByTitle('Optimize layout').click();
-  await page.getByText('Apply and preview').click();
+  await page.getByText('Apply and preview').click({ timeout: 120000 });
   await expect(page.getByRole('spinbutton', { name: 'Arabic size', exact: true })).toHaveValue(
     '20',
   );
@@ -329,6 +345,8 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
 }, info) => {
   await page.getByTitle('Single').click();
   test.setTimeout(180000);
+  await page.getByRole('button', { name: 'Design', exact: true }).click();
+  await page.locator('summary').filter({ hasText: 'Book style' }).click();
   await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
   await page.getByLabel('Zoom', { exact: true }).selectOption('Actual size');
   const sheet = page.locator('article');
@@ -369,8 +387,11 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
   await expect(dialog.locator('table').last().locator('tbody tr')).toHaveCount(5);
   await dialog.screenshot({ path: info.outputPath('comparison.png') });
   await dialog.getByTitle('Close').click();
+  await page.getByRole('button', { name: 'Pages', exact: true }).click();
   await page.getByText('Calculate exact page count').first().click();
   await expect(page.getByRole('status')).toHaveText('Layout checked');
+  await expect(sheet).toHaveAttribute('aria-label', 'Book page 6');
+  await page.getByRole('button', { name: 'Go to page 1', exact: true }).click();
   for (let n = 1; n <= 6; n += 1) {
     await expect(sheet).toHaveAttribute('aria-label', `Book page ${n}`);
     expect(await sheet.locator('div > svg').innerHTML()).toBe(previews[n - 1]);
@@ -379,7 +400,9 @@ test('traditional B5 pairs, automatic density trials and reference passage', asy
   const pdf = await exportPdf(page, 'Generated pages');
   expect(pdf.getPageCount()).toBe(6);
   fs.writeFileSync(info.outputPath('Traditional-six.pdf'), await pdf.save());
+  await page.getByRole('button', { name: 'Pages', exact: true }).click();
   await page.getByText('El-Bekare · 2:17–24', { exact: true }).click();
+  await page.getByRole('button', { name: 'Design', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Layout checked');
   await expect(sheet.getByText('2. El-Bekare')).toBeVisible();
   await expect(sheet.getByText(/17–24/)).toHaveCount(0);
@@ -401,6 +424,8 @@ test('Quran border names and starting number persist and reach the PDF renderer'
   await page.getByTitle('Single').click();
   const sheet = page.locator('article');
   const labels = sheet.locator('text[fill="#51351f"]');
+  await page.getByRole('button', { name: 'Design', exact: true }).click();
+  await page.locator('summary').filter({ hasText: 'Book style' }).click();
   await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
   await expect(labels).toHaveText(['1. El-Fatiha', 'Xhuzi 1', '1']);
   await page.getByText('Book labels', { exact: true }).click();
@@ -418,7 +443,9 @@ test('Quran border names and starting number persist and reach the PDF renderer'
   await page.getByText('Book labels', { exact: true }).click();
   await page.getByRole('spinbutton', { name: 'Starting page number' }).fill('200');
   await expect(labels).toHaveText(['2. Bekare', 'Pjesa I', '201']);
+  await page.getByRole('button', { name: 'Pages', exact: true }).click();
   await page.getByText('El-Bekare · 2:17–24', { exact: true }).click();
+  await page.getByRole('button', { name: 'Design', exact: true }).click();
   await expect(labels).toHaveText(['2. Bekare', 'Pjesa I', '200']);
   const render = page.waitForRequest('**/api/print-studio/pdf');
   const pdf = await exportPdf(page, 'Ayah range');
@@ -434,11 +461,13 @@ test('Quran border names and starting number persist and reach the PDF renderer'
 });
 
 test('the last three surahs share a running header in preview and PDF', async ({ page }, info) => {
+  await page.getByRole('button', { name: 'Design', exact: true }).click();
+  await page.locator('summary').filter({ hasText: 'Book style' }).click();
   await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
   await page.getByTitle('Preview range').click();
   await page.getByRole('dialog').locator('select').first().selectOption('Surah range');
-  await page.getByLabel('First surah').selectOption('112');
-  await page.getByLabel('Last surah').selectOption('114');
+  await page.getByLabel('First surah', { exact: true }).selectOption('112');
+  await page.getByLabel('Last surah', { exact: true }).selectOption('114');
   await page.getByText('Update preview').click();
   const sheet = page.locator('article');
   const caption = '112. El-Ihlas — 113. El-Felek — 114. En-Nas';
@@ -476,6 +505,8 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   page,
 }, info) => {
   await page.getByTitle('Single').click();
+  await page.getByRole('button', { name: 'Design', exact: true }).click();
+  await page.locator('summary').filter({ hasText: 'Book style' }).click();
   await page.getByLabel('Current preset').selectOption('B5 — Traditional Word-by-Word');
   await page.getByText('Traditional style', { exact: true }).click();
   await expect(page.locator('article text[fill="#51351f"]')).toHaveCount(3);
@@ -530,6 +561,7 @@ test('plain headers stay on the same sides and surah openings have no rules', as
   await sheet.screenshot({ path: info.outputPath('plain.png') });
   await page.getByTitle('Previous page').click();
   await page.getByText('Layout', { exact: true }).first().click();
+  await page.getByText('Opening pages', { exact: true }).click();
   await page.getByLabel('Separate opening pages').uncheck();
   await expect(sheet.getByText('1. El-Fatiha — 2. El-Bekare')).toBeVisible();
 });
@@ -537,6 +569,7 @@ test('plain headers stay on the same sides and surah openings have no rules', as
 test('smart pagination controls, limits and validation reflect the active preset', async ({
   page,
 }) => {
+  await page.getByRole('button', { name: 'Layout', exact: true }).click();
   await page.locator('summary').filter({ hasText: 'Smart Pagination' }).click();
   const mode = page.getByLabel('Optimization Mode', { exact: true });
   const limit = page.getByRole('spinbutton', { name: 'Maximum Page Increase' });
@@ -556,7 +589,7 @@ test('smart pagination controls, limits and validation reflect the active preset
   await expect(enabled).toBeChecked();
   await expect(mode).toHaveValue('balanced');
   await expect(page.getByRole('status')).toHaveText('Preview checked');
-  await page.getByRole('button', { name: /Fonts ready/ }).click();
+  await page.getByRole('button', { name: /^\d+ warnings$/ }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(/Baseline \d+ pages · Final \d+ · Limit \d+/);
   await expect(dialog).toContainText('Split ayahs');

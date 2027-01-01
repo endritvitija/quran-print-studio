@@ -26,7 +26,13 @@ export const surahCaption = (s: Settings, chapter: number): string =>
 export function surahHeading(s: Settings, chapter: number): string {
   const { translatedName, revelationPlace } = names[chapter - 1];
   const place = revelationPlace === 'makkah' ? 'Mekke' : 'Medine';
-  return `${surahCaption(s, chapter)} (${translatedName}) — ${place}`;
+  return [
+    s.titleName ? surahCaption(s, chapter) : `${String(chapter)}.`,
+    s.titleMeaning ? `(${translatedName})` : '',
+    s.titlePlace ? `— ${place}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 // Keep each number and name together, including when a custom name needs its own line.

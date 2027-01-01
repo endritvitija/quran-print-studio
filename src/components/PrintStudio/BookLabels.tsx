@@ -1,8 +1,9 @@
 /* eslint-disable i18next/no-literal-string -- English print controls. */
 import { useState } from 'react';
 
+import ChapterSelect from './ChapterSelect';
 import { maxNameLength } from './engine/settings';
-import { names, title } from './engine/source';
+import { title } from './engine/source';
 import css from './Studio.module.scss';
 import type { Store } from './usePresets';
 
@@ -40,20 +41,7 @@ export default function BookLabels({ store }: Props): JSX.Element {
   return (
     <>
       <p>Names apply throughout the book. Clear a name to restore the original.</p>
-      <label htmlFor="print-chapter" className={css.wide}>
-        Surah
-        <select
-          id="print-chapter"
-          value={chapter}
-          onChange={(event) => setChapter(+event.target.value)}
-        >
-          {names.map((name, i) => (
-            <option key={name.slug} value={i + 1}>
-              {i + 1} · {name.transliteratedName}
-            </option>
-          ))}
-        </select>
-      </label>
+      <ChapterSelect id="print-chapter" label="Surah" value={chapter} change={setChapter} />
       {nameField('surahNames', chapter, 'Surah name', title(chapter))}
       <label htmlFor="print-xhuz" className={css.wide}>
         Xhuz

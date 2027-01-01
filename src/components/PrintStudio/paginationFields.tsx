@@ -1,5 +1,5 @@
 import type { SmartPaginationSettings } from './engine/smartSettings';
-import { smartLimits } from './engine/smartSettings';
+import { smartLimits, DEFAULT_SMART_PAGINATION } from './engine/smartSettings';
 import Numeric from './Numeric';
 import css from './Studio.module.scss';
 
@@ -35,6 +35,7 @@ export default function paginationFields(
           step={unit === 'mm' ? 0.1 : 1}
           unit={unit}
           value={p[key] * scale}
+          reset={DEFAULT_SMART_PAGINATION[key] * scale}
           onChange={(v) =>
             change(
               key === 'maxPageIncreasePercent'

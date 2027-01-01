@@ -1,7 +1,10 @@
+/* eslint-disable @typescript-eslint/naming-convention -- Display labels are lookup keys. */
 /* eslint-disable max-lines */
 /* eslint-disable i18next/no-literal-string -- The print editor uses English controls alongside Albanian book content. */
 import { useState } from 'react';
 
+import ChapterSelect from './ChapterSelect';
+import type { Settings } from './engine/settings';
 import { names, range, Selection, parseRef, formatRef } from './engine/source';
 import css from './Studio.module.scss';
 
@@ -10,9 +13,11 @@ export interface Scope {
   start: number;
   end: number;
   limit: number;
+  target?: number;
 }
 export const initial: Scope = { selection: range, start: 1, end: 0, limit: 6 };
 export function scopeLabel({ selection, start, end, limit }: Scope) {
+  if (!Number.isFinite(limit)) return 'Full book';
   if (end) return `Pages ${start}–${end}`;
   if (selection.from !== range.from || selection.to !== range.to) {
     return `Reflow · ${formatRef(selection.from)}–${formatRef(selection.to)}`;
@@ -23,15 +28,26 @@ export default function ScopeForm({
   preview,
   scope,
   submit,
+  s,
+  number,
+  count,
+  exact,
+  review,
 }: {
+  s: Settings;
+  number: number;
+  count: number;
+  exact?: number;
+  review: () => void;
   preview: boolean;
   scope: Scope;
-  submit: (v: Scope, compact: boolean) => void;
+  submit: (v: Scope, compact: boolean, mode: string, filename: string, selected: number[]) => void;
 }) {
   const [mode, setMode] = useState(() => {
     if (scope.end) return 'Generated pages';
     if (scope.selection.from !== 1001 || scope.selection.to !== 114006) return 'Ayah range';
-    return preview ? `First ${scope.limit} pages` : 'Complete Quran';
+    if (!preview) return 'Complete Quran';
+    return scope.limit === 12 ? 'First 12 pages' : 'First 6 pages';
   });
   let hint = 'The selection reflows from page 1. Choose generated pages for exact book positions.';
   if (mode === 'Generated pages') {
@@ -40,31 +56,28 @@ export default function ScopeForm({
   if (mode === 'Complete Quran') {
     hint = 'All 114 surahs. The full layout is checked before rendering.';
   }
+  if (mode.startsWith('Current')) hint = 'Uses the generated preview, including its numbering.';
+  if (mode === 'Selected pages') hint = 'Uses complete book positions in the order entered.';
   const [from, setFrom] = useState(formatRef(scope.selection.from));
   const [to, setTo] = useState(formatRef(scope.selection.to));
   const [start, setStart] = useState(scope.start);
   const [end, setEnd] = useState(scope.end || 6);
+  const [filename, file] = useState('');
+  const [selected, pick] = useState('');
   const [compact, setCompact] = useState(true);
   const [error, setError] = useState('');
   const chapter = (label: string, value: string, set: (v: string) => void) => (
-    <label htmlFor={`print-${label.replace(/ /g, '-')}`}>
-      {label}
-      <select
-        id={`print-${label.replace(/ /g, '-')}`}
-        value={value.split(':')[0]}
-        onChange={(e) => set(`${e.target.value}:1`)}
-      >
-        {names.map((ch, i) => (
-          <option key={ch.slug} value={i + 1}>
-            {i + 1} · {ch.transliteratedName}
-          </option>
-        ))}
-      </select>
-    </label>
+    <ChapterSelect
+      id={`print-${label.replace(/ /g, '-')}`}
+      label={label}
+      value={Number(value.split(':')[0])}
+      change={(n) => set(`${n}:1`)}
+    />
   );
   return (
     <form
       className={css.scope}
+      // eslint-disable-next-line react-func/max-lines-per-function -- Keep dependent checks and event handlers in one scope.
       onSubmit={(e) => {
         e.preventDefault();
         try {
@@ -91,7 +104,15 @@ export default function ScopeForm({
           if (result.selection.from > result.selection.to) {
             throw Error('The end must follow the start.');
           }
-          submit(result, compact);
+          const chosen = selected.split(',').map((v) => Number(v.trim()));
+          if (
+            mode === 'Selected pages' &&
+            (chosen.some((v) => !Number.isInteger(v) || v <= 0) ||
+              new Set(chosen).size !== chosen.length)
+          ) {
+            throw Error('Enter unique page numbers separated by commas.');
+          }
+          submit(result, compact, mode, filename.trim(), chosen);
         } catch (err) {
           setError((err as Error).message);
         }
@@ -103,7 +124,7 @@ export default function ScopeForm({
           {[
             ...(preview
               ? ['First 6 pages', 'First 12 pages', 'Start at ayah']
-              : ['Complete Quran']),
+              : ['Complete Quran', 'Current preview', 'Current page', 'Selected pages']),
             'Surah',
             'Surah range',
             'Ayah range',
@@ -149,7 +170,68 @@ export default function ScopeForm({
           </label>
         </>
       )}
+      {mode === 'Selected pages' && (
+        <label htmlFor="selected-pages">
+          Book pages
+          <input
+            id="selected-pages"
+            value={selected}
+            placeholder="1, 3, 6"
+            onChange={(e) => pick(e.target.value)}
+          />
+        </label>
+      )}
       <p>{hint}</p>
+      {!preview && (
+        <>
+          <label htmlFor="export-file">
+            Output filename
+            <input
+              id="export-file"
+              value={filename}
+              placeholder={`Quran-${s.format}-[pages]p.pdf`}
+              onChange={(e) => file(e.target.value)}
+            />
+          </label>
+          <div className={css.dimensions}>
+            <span>
+              {s.format} · {s.rtl ? 'RTL' : 'LTR'}
+            </span>
+            <b>
+              {s.landscape ? s.height : s.width} × {s.landscape ? s.width : s.height} mm
+            </b>
+            <span>Pages</span>
+            <b>
+              {(
+                {
+                  'Complete Quran': exact,
+                  'Current preview': count,
+                  'Current page': `1 · page ${number}`,
+                  'Generated pages': Math.max(0, end - start + 1),
+                  'Selected pages': selected ? selected.split(',').length : 0,
+                } as Record<string, string | number | undefined>
+              )[mode] ?? 'Calculated before rendering'}
+            </b>
+            <span>Inner + gutter / outer</span>
+            <b>
+              {s.inner} + {s.gutter} = {+(s.inner + s.gutter).toFixed(2)} / {s.outer} mm
+            </b>
+            <span>Bleed</span>
+            <b>{s.bleed} mm</b>
+            <span>{s.arabic}</span>
+            <b>{s.size} pt</b>
+            <span>{s.latin}</span>
+            <b>{s.translation} pt</b>
+          </div>
+          <button type="button" onClick={review}>
+            Print preflight
+          </button>
+          <p>
+            Preview fonts ready. The selected content is checked before rendering. PDF size, page
+            count and fonts are checked before download.
+          </p>
+        </>
+      )}
       {!preview && (
         <label htmlFor="print-pdf-quality">
           PDF quality

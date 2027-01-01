@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react';
+/* eslint-disable max-lines, react-func/max-lines-per-function -- Single undo and persistence transaction. */
+import { useState, useLayoutEffect, useRef } from 'react';
 
-import { checkSettings, upgradeSettings, defaults, presets, Settings } from './engine/settings';
+import { checkSettings, upgradeSettings, presets, Settings } from './engine/settings';
+import { load, persist, switchProject, initial, Version } from './projects';
 
 export function download(file: Blob, name: string) {
   const url = URL.createObjectURL(file);
@@ -10,49 +12,88 @@ export function download(file: Blob, name: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
-const storageKey = 'quran-print-v1';
-const initial = Object.keys(presets)[0];
-function read() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-    if (saved) {
-      if (!saved.v2Defaults) {
-        saved.value.arabic = defaults.arabic;
-        saved.value.latin = defaults.latin;
-      }
-      if (!saved.simpleHeaders) {
-        saved.value.arabicTitle = false;
-        saved.value.surahNumber = false;
-        saved.value.ayahRange = false;
-      }
-      saved.value = upgradeSettings(saved.value);
-      Object.keys(saved.custom).forEach((key) => {
-        saved.custom[key] = upgradeSettings(saved.custom[key]);
-      });
-      return saved as { name: string; value: Settings; custom: Record<string, Settings> };
-    }
-  } catch {
-    return { name: initial, value: defaults, custom: {} };
-  }
-  return { name: initial, value: defaults, custom: {} };
-}
 export function usePresets() {
-  const [state, set] = useState(read);
+  const [linked, link] = useState(false);
+  const [loaded] = useState(load);
+  const [state, set] = useState(loaded.state);
+  const [saveStatus, report] = useState(loaded.blocked ? 'Save failed' : 'Unsaved changes');
+  const [accepted, accept] = useState<Settings>();
   const [past, back] = useState<Settings[]>([]);
   const [future, ahead] = useState<Settings[]>([]);
   const { name, value: s, custom } = state;
   const list: Record<string, Settings> = { ...presets, ...custom };
-  useEffect(() => {
+  const latest = useRef(state);
+  latest.current = state;
+  const valid = useRef(false);
+  valid.current = accepted === s && !loaded.blocked;
+  const write = () => {
+    if (!valid.current) return;
     try {
-      checkSettings(state.value);
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({ ...state, v2Defaults: true, simpleHeaders: true }),
-      );
+      persist(latest.current);
+      report('All changes saved');
     } catch {
-      /* Keep the last valid save during edits or when storage is disabled. */
+      report('Save failed');
     }
-  }, [state]);
+  };
+  useLayoutEffect(() => {
+    if (loaded.blocked) {
+      report('Save failed');
+      return undefined;
+    }
+    if (accepted !== state.value) {
+      report('Unsaved changes');
+      return undefined;
+    }
+    report('Saving…');
+    const timer = setTimeout(write, 350);
+    const flush = () => {
+      if (document.hidden) write();
+    };
+    window.addEventListener('pagehide', write);
+    document.addEventListener('visibilitychange', flush);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pagehide', write);
+      document.removeEventListener('visibilitychange', flush);
+    };
+  }, [accepted, state, loaded]);
+  const saveNow = () => {
+    if (accepted !== s) {
+      report('Unsaved changes');
+      return;
+    }
+    if (
+      loaded.blocked &&
+      !window.confirm('Stored settings could not be read. Replace them with this project?')
+    ) {
+      return;
+    }
+    loaded.blocked = false;
+    const next = { ...state, saved: s };
+    try {
+      persist(next);
+      set(next);
+      report('All changes saved');
+    } catch {
+      report('Save failed');
+    }
+  };
+  const projectAction = (action: string, key: string) => {
+    if (!key.trim() || key in Object.prototype || key === state.project) {
+      throw Error('Choose a different project name.');
+    }
+    if (action !== 'Open project' && key in state.projects) {
+      throw Error('This project already exists.');
+    }
+    if (action === 'Rename project') {
+      set({ ...state, project: key });
+      return;
+    }
+    if (accepted !== s) throw Error('Wait for a valid layout before switching projects.');
+    set(switchProject(state, key, action !== 'Open project'));
+    back([]);
+    ahead([]);
+  };
   const edit = (patch: Partial<Settings>) => {
     back([...past.slice(-49), s]);
     ahead([]);
@@ -69,8 +110,9 @@ export function usePresets() {
     };
   };
   const select = (key: string) => {
+    if (!list[key]) return;
     set({ ...state, name: key, value: list[key] });
-    back([]);
+    back([...past.slice(-49), s]);
     ahead([]);
   };
   const undo = () => {
@@ -109,9 +151,7 @@ export function usePresets() {
     if (!custom[name] || !window.confirm(`Delete ${name}?`)) return;
     const items = { ...custom };
     delete items[name];
-    back([]);
-    ahead([]);
-    set({ custom: items, name: initial, value: defaults });
+    set({ ...state, custom: items, name: initial });
   };
   const restore = async (file?: File) => {
     if (!file) return;
@@ -125,11 +165,31 @@ export function usePresets() {
   return {
     s,
     list,
+    linked,
+    link,
+    accept,
+    saveStatus,
+    saveNow,
+    projectAction,
+    project: state.project,
+    projects: Object.keys(state.projects),
+    versions: state.versions,
+    resetSaved: () => edit(state.saved),
+    versionsChange: (versions: Version[]) => set({ ...state, versions }),
     name,
     custom,
     edit,
     select,
     save,
+    saveCandidate: (value: Settings) => {
+      const key = window.prompt('Save as new preset', `${name} optimized`)?.trim();
+      if (!key) return;
+      if (key in list) {
+        window.alert('Please choose a unique preset name.');
+        return;
+      }
+      set({ ...state, custom: { ...custom, [key]: value } });
+    },
     remove,
     restore,
     undo,

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 
 import BookLabels from './BookLabels';
+import { family } from './engine/measure';
 import {
   compact,
   quranBorder,
@@ -56,6 +57,9 @@ const physical: Key[] = [
 interface SettingsPanelProps {
   store: Store;
   panel: 'book' | 'page';
+  sections?: string[];
+  prefix?: string;
+  expanded?: boolean;
   onGuideFocus?: (key?: MarginField) => void;
   unit: keyof typeof units;
   setUnit: (unit: keyof typeof units) => void;
@@ -64,6 +68,9 @@ interface SettingsPanelProps {
 export default function SettingsPanel({
   store,
   panel,
+  sections,
+  prefix = 'print',
+  expanded = false,
   onGuideFocus,
   unit,
   setUnit,
@@ -73,12 +80,17 @@ export default function SettingsPanel({
   const field = (key: Key, label: string, onFocusChange?: (focused: boolean) => void) => {
     const value = s[key];
     const choices = options[key as keyof typeof options];
-    const change = (v: string | number | boolean) => edit({ [key]: v });
+    const change = (v: string | number | boolean) =>
+      edit(
+        store.linked && (key === 'top' || key === 'bottom')
+          ? { top: Number(v), bottom: Number(v) }
+          : { [key]: v },
+      );
     if (typeof value === 'boolean') {
       return (
-        <label htmlFor={`print-${key}`} key={key} className={css.check}>
+        <label htmlFor={`${prefix}-${key}`} key={key} className={css.check}>
           <input
-            id={`print-${key}`}
+            id={`${prefix}-${key}`}
             type="checkbox"
             checked={value}
             onChange={() => {
@@ -93,13 +105,26 @@ export default function SettingsPanel({
     if (choices) {
       return (
         <label
-          htmlFor={`print-${key}`}
+          htmlFor={`${prefix}-${key}`}
           key={key}
-          className={['mode', 'frame', 'palette'].includes(key) ? css.wide : undefined}
+          className={
+            [
+              'mode',
+              'frame',
+              'palette',
+              'arabic',
+              'latin',
+              'openingTitle',
+              'openingFrame',
+              'footerStyle',
+            ].includes(key)
+              ? css.wide
+              : undefined
+          }
         >
           {label}
           <select
-            id={`print-${key}`}
+            id={`${prefix}-${key}`}
             aria-label={label}
             value={String(value)}
             onChange={(e) => {
@@ -142,10 +167,10 @@ export default function SettingsPanel({
     }
     if (key === 'color' || key.endsWith('Ink')) {
       return (
-        <label htmlFor={`print-${key}`} key={key}>
+        <label htmlFor={`${prefix}-${key}`} key={key}>
           {label}
           <input
-            id={`print-${key}`}
+            id={`${prefix}-${key}`}
             type="color"
             value={String(value)}
             onChange={(e) => change(e.target.value)}
@@ -170,6 +195,8 @@ export default function SettingsPanel({
     if (distance) factor = 1 / units[unit];
     const dimensionless = ['rows', 'target', 'firstPage', 'leading', 'line'].includes(key);
     let suffix = dimensionless ? '' : 'pt';
+    if (['openingWidth', 'openingScale', 'prayerScale'].includes(key)) suffix = '%';
+    if (key === 'borderInset') suffix = 'mm';
     if (length || distance) suffix = unit;
     const [min, max] = limits[key] || [0, 200];
     let step = 0.5;
@@ -180,8 +207,9 @@ export default function SettingsPanel({
     return (
       <Numeric
         key={key + unit}
-        id={`print-${key}`}
+        id={`${prefix}-${key}`}
         label={label}
+        reset={typeof defaults[key] === 'number' ? Number(defaults[key]) * factor : undefined}
         value={Number(value) * factor}
         unit={suffix}
         low={min * factor}
@@ -192,16 +220,17 @@ export default function SettingsPanel({
       />
     );
   };
-  const group = (Icon: LucideIcon, title: string, children: React.ReactNode) => (
-    <details name={panel === 'book' ? 'book-settings' : undefined}>
-      <summary>
-        <Icon size={16} />
-        {title}
-        <ChevronDown size={15} />
-      </summary>
-      <div className={css.fields}>{children}</div>
-    </details>
-  );
+  const group = (Icon: LucideIcon, title: string, children: React.ReactNode) =>
+    (!sections || sections.includes(title)) && (
+      <details data-section={title} open={expanded || undefined}>
+        <summary>
+          <Icon size={16} />
+          {title}
+          <ChevronDown size={15} />
+        </summary>
+        <div className={css.fields}>{children}</div>
+      </details>
+    );
   if (panel === 'page') {
     const margin = (key: MarginField, label: string) =>
       field(key, label, (focused) => onGuideFocus?.(focused ? key : undefined));
@@ -212,10 +241,10 @@ export default function SettingsPanel({
           'Document',
           <>
             {field('format', 'Book format')}
-            <label htmlFor="print-orientation">
+            <label htmlFor={`${prefix}-orientation`}>
               Orientation
               <select
-                id="print-orientation"
+                id={`${prefix}-orientation`}
                 value={s.landscape ? 'Landscape' : 'Portrait'}
                 onChange={(e) => edit({ landscape: e.target.value === 'Landscape' })}
               >
@@ -223,10 +252,10 @@ export default function SettingsPanel({
                 <option>Landscape</option>
               </select>
             </label>
-            <label htmlFor="print-units">
+            <label htmlFor={`${prefix}-units`}>
               Units
               <select
-                id="print-units"
+                id={`${prefix}-units`}
                 value={unit}
                 onChange={(e) => setUnit(e.target.value as keyof typeof units)}
               >
@@ -235,10 +264,10 @@ export default function SettingsPanel({
                 ))}
               </select>
             </label>
-            <label htmlFor="print-binding">
+            <label htmlFor={`${prefix}-binding`}>
               Binding
               <select
-                id="print-binding"
+                id={`${prefix}-binding`}
                 aria-label="Binding"
                 value={s.rtl ? 'Right to left' : 'Left to right'}
                 onChange={(e) => edit({ rtl: e.target.value === 'Right to left' })}
@@ -262,6 +291,15 @@ export default function SettingsPanel({
           <>
             {margin('top', 'Top')}
             {margin('bottom', 'Bottom')}
+            <label htmlFor={`${prefix}-link`} className={css.check}>
+              <input
+                type="checkbox"
+                id={`${prefix}-link`}
+                checked={store.linked}
+                onChange={() => store.link(!store.linked)}
+              />
+              Link top and bottom
+            </label>
             {margin('inner', 'Inner')}
             {margin('outer', 'Outer')}
             {margin('gutter', 'Binding gutter')}
@@ -287,6 +325,30 @@ export default function SettingsPanel({
   }
   return (
     <div className={css.sections}>
+      {sections?.includes('Book style') &&
+        group(
+          BookOpen,
+          'Book style',
+          <>
+            <label className={css.wide} htmlFor="preset">
+              Current preset
+              <select
+                id="preset"
+                aria-label="Current preset"
+                value={name}
+                onChange={(e) => store.select(e.target.value)}
+              >
+                {Object.keys(list).map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className={css.wide} title="Save preset" onClick={() => save()}>
+              Save preset
+            </button>
+            {field('mode', 'Layout mode')}
+          </>,
+        )}
       {classic &&
         group(
           BookOpen,
@@ -325,6 +387,18 @@ export default function SettingsPanel({
         'Arabic typography',
         <>
           {field('arabic', 'Typeface')}
+          <div
+            className={css.wide}
+            style={{
+              fontFamily: family(s.arabic === 'Naskh' ? 'Naskh' : 'Hafs'),
+              fontSize: 21,
+              textAlign: 'center',
+            }}
+            lang="ar"
+          >
+            {s.arabic.includes('V2') ? '' : 'الْحَمْدُ لِلَّهِ'}
+          </div>
+          {!classic && field('arabicInk', 'Arabic color')}
           {field('size', 'Arabic size')}
           {field('leading', 'Line height')}
           {field('align', 'Vertical align')}
@@ -335,6 +409,13 @@ export default function SettingsPanel({
         'Albanian typography',
         <>
           {field('latin', 'Font family')}
+          <div
+            className={css.wide}
+            style={{ fontFamily: family(s.latin), fontWeight: s.weight, fontSize: 15 }}
+          >
+            Me emrin e Allahut
+          </div>
+          {field('translationAlign', 'Text alignment')}
           {field('translation', 'Albanian size')}
           {field('line', 'Line height')}
           {field('weight', 'Weight')}
@@ -360,24 +441,102 @@ export default function SettingsPanel({
               the exact count to check compatibility or optimize to fit within your limits.
             </p>
           ) : (
+            <>{field('start', 'Surah start')}</>
+          )}
+        </>,
+      )}
+      {s.mode !== 'Original Mushaf' &&
+        group(
+          BookOpen,
+          'Opening pages',
+          <>
+            {field('separateOpening', 'Separate opening pages')}
+            {s.separateOpening && (
+              <>
+                <p>El-Fatiha and El-Bekare 1–5 · Only when starting at 1:1</p>
+                {field('openingLayout', 'Arrangement')}
+                {field('openingWidth', 'Content width')}
+                {field('openingHorizontal', 'Horizontal')}
+                {field('openingVertical', 'Vertical')}
+                {s.openingVertical === 'Custom' && field('openingOffset', 'Top offset')}
+                {field('openingGap', 'Extra row gap')}
+                {field('openingScale', 'Bismillah scale')}
+                {(!classic || s.frame === 'None') && field('openingFrame', 'Opening frame')}
+                {field('openingTitle', 'Opening heading')}
+              </>
+            )}
+          </>,
+        )}
+      {group(
+        Type,
+        'Surah appearance',
+        <>
+          {field('titleSize', 'Title size cap')}
+          {field('titleWeight', 'Title weight')}
+          {field('titleAlign', 'Alignment')}
+          {field('headingInk', 'Title color')}
+          {field('titleTop', 'Space above')}
+          {field('titleBottom', 'Space below')}
+          {field('titleArabic', 'Arabic calligraphy')}
+          {field('titleName', 'Transliteration')}
+          {field('titleMeaning', 'Surah meaning')}
+          {field('titlePlace', 'Revelation location')}
+          <p>Uses {s.latin} and the Surah Names font.</p>
+        </>,
+      )}
+      {group(
+        BookOpen,
+        'Bismillah',
+        <>
+          {field('bismillah', 'Opening Bismillah')}
+          {field('prayerScale', 'Scale')}
+          {field('prayerAlign', 'Alignment')}
+          {field('prayerTop', 'Space above')}
+          {field('prayerBottom', 'Space below')}
+        </>,
+      )}
+      {group(
+        ArrowDownUp,
+        'Header',
+        <>
+          {field('head', 'Header height')}
+          {field('headerInk', 'Header color')}
+          {(!classic || s.frame !== quranBorder) && (
             <>
-              {field('start', 'Surah start')}
-              {field('separateOpening', 'Separate opening pages')}
-              {s.separateOpening && (
-                <p>
-                  When starting at 1:1, page 1 contains El-Fatiha and page 2 contains El-Bekare 1–5.
-                </p>
-              )}
+              {field('headerSize', 'Size cap')}
+              {field('headerReverse', 'Swap sides')}
+              {field('headerRule', 'Header divider')}
             </>
           )}
         </>,
       )}
       {group(
+        ArrowDownUp,
+        'Footer',
+        <>
+          {field('foot', 'Footer height')}
+          {field('footerInk', 'Footer color')}
+          {field('footerSize', 'Number size')}
+          {field('footerStyle', 'Number format')}
+        </>,
+      )}
+      {(!classic || s.frame === 'None') &&
+        group(
+          Scan,
+          'Border',
+          <>
+            {!classic && field('border', 'Fine border')}
+            {field('borderInk', 'Rule color')}
+            {field('borderWeight', 'Rule weight')}
+            {field('borderInset', 'Inset')}
+          </>,
+        )}
+      {group(
         BookOpen,
         'Book elements',
         <>
           {field('headers', 'Surah headings')}
-          {field('bismillah', 'Opening Bismillah')}
+          {field('markerInk', 'Marker color')}
           {field('markers', 'Ayah markers')}
           {field('running', classic ? 'Albanian surah name' : 'Running surah name')}
           {classic && (
@@ -390,7 +549,6 @@ export default function SettingsPanel({
           )}
           {field('juz', 'Show xhuz name')}
           {field('number', classic ? 'Footer numbers' : 'Page numbers')}
-          {!classic && field('border', 'Fine border')}
         </>,
       )}
       {group(SlidersHorizontal, 'Smart Pagination', <SmartPagination store={store} />)}

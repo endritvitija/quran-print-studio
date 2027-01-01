@@ -1,0 +1,104 @@
+.studio {
+  --primary: #29235c;
+  --hover: #383274;
+  --active: #211c4d;
+  --tint: #efeefa;
+  --bg: #fff;
+  --side: #fff;
+  --surface: #fff;
+  --soft: #f5f6f8;
+  --workspace: #ecedef;
+  --line: #e5e7eb;
+  --edge: #d5d8df;
+  --ink: #202124;
+  --mute: #586271;
+  --sub: #6b7482;
+  --guide: #2563eb;
+  --success: #127451;
+  --warning: #925710;
+  --error: #c32626;
+  --on-primary: white;
+  --paper: #fff;
+  --radius: 6px;
+  --control: 32px;
+  --toolbar: 52px;
+  --context: 44px;
+  --footer: 28px;
+  --green: var(--primary);
+  --shade: 0 8px 26px #10192e19, 0 1px 4px #10192e08;
+  &[data-theme='dark'] {
+    color-scheme: dark;
+    --primary: #0d99ff;
+    --hover: #0088e8;
+    --active: #007acc;
+    --tint: #394b59;
+    --bg: #1e1e1e;
+    --workspace: #1e1e1e;
+    --side: #2c2c2c;
+    --bar: #2c2c2c;
+    --surface: #2c2c2c;
+    --elevated: #383838;
+    --soft: #3c3c3c;
+    --input: #383838;
+    --line: #444;
+    --edge: #555;
+    --ink: #fff;
+    --mute: #b3b3b3;
+    --sub: #999;
+    --guide: #0d99ff;
+    --guide-background: rgba(13, 153, 255, 0.08);
+    --success: #14ae5c;
+    --warning: #ffa629;
+    --error: #f24822;
+    --on-primary: #101010;
+    --shade: 0 2px 6px #0003;
+  }
+  font-variant-numeric: tabular-nums;
+  :focus-visible {
+    outline: 2px solid var(--guide);
+    outline-offset: 1px;
+  }
+  button {
+    transition: background-color 100ms, color 100ms;
+  }
+  button svg,
+  summary svg {
+    stroke-width: 1.75;
+  }
+  button[aria-pressed='true'],
+  button[aria-expanded='true'] {
+    background: var(--tint);
+    color: var(--active);
+  }
+  details summary {
+    transition: background-color 100ms;
+  }
+  summary:hover {
+    background: var(--soft);
+  }
+  input,
+  select,
+  button {
+    accent-color: var(--primary);
+  }
+  input[type='color'] {
+    padding: 3px;
+    cursor: pointer;
+  }
+  kbd {
+    font: 500 11px StudioFigtree, sans-serif;
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--edge);
+    color: var(--mute);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::after,
+    *::before {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

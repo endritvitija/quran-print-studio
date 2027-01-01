@@ -60,17 +60,19 @@ function sideLabels(
   width: number,
   y: number,
   measure: Measure,
+  maxSize: number,
+  reverse: boolean,
 ): Header['runs'] {
   const label = (text: string, available: number, right: boolean, line = 0) => {
     const natural = measure(text).width;
-    const size = Math.min(10, (8.5 * available) / natural);
+    const size = Math.min(maxSize, (8.5 * available) / natural);
     const w = (natural * size) / 8.5;
     return {
       text,
       arabic: false,
       width: w,
       size,
-      x: right ? width - w / 2 : w / 2,
+      x: right !== reverse ? width - w / 2 : w / 2,
       y: y + line * 16,
     };
   };
@@ -83,6 +85,7 @@ function sideLabels(
   return runs;
 }
 
+// eslint-disable-next-line react-func/max-lines-per-function -- Keep dependent checks and event handlers in one scope.
 export function runningHeader(rows: Row[], s: Settings, n: number, measure: Measure): Header {
   const { width } = geometry(s, n);
   const y = pt(s.head) * 0.44 + 3;
@@ -90,7 +93,9 @@ export function runningHeader(rows: Row[], s: Settings, n: number, measure: Meas
   const captions = s.running ? Array.from(ranges.keys(), (c) => surahCaption(s, c)) : [];
   const section = s.juz ? sectionName(s, rows) : '';
   const framed = compact(s) && s.frame === quranBorder;
-  const runs = framed ? [] : sideLabels(captions, section, width, y, measure);
+  const runs = framed
+    ? []
+    : sideLabels(captions, section, width, y, measure, s.headerSize, s.headerReverse);
   const border = framed ? borderLabels(captions, section, s, n, measure) : [];
   const extra = Math.max(0, ...runs.map((r) => r.y - y));
   if (!compact(s) || !(s.surahNumber || s.arabicTitle || s.ayahRange)) {

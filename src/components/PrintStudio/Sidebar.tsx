@@ -1,87 +1,132 @@
-/* eslint-disable i18next/no-literal-string -- English print controls. */
-import { ReactNode, useEffect, useRef, useState } from 'react';
+/* eslint-disable i18next/no-literal-string, react-func/max-lines-per-function -- English publishing controls. */
+import { useState, useEffect, useCallback, ReactNode, useRef } from 'react';
 
-import { X } from 'lucide-react';
+import { ChevronsDownUp, ChevronsUpDown, X } from 'lucide-react';
 
+import usePreference from './preferences';
 import css from './Studio.module.scss';
 
-interface Panels {
-  book: boolean;
-  page: boolean;
-}
-
-type Panel = keyof Panels;
-
-const desktop = '(min-width: 1160px)';
-const mobile = '(max-width: 840px)';
-
-function defaultPanels(): Panels {
-  return { book: !window.matchMedia(mobile).matches, page: window.matchMedia(desktop).matches };
-}
-
-export function useSidebars(): { panels: Panels; toggle: (panel: Panel) => void } {
-  const [panels, setPanels] = useState(defaultPanels);
+type Panel = 'book' | 'page';
+const viewport = () => {
+  if (window.innerWidth >= 1160) return 'wide';
+  return window.innerWidth > 840 ? 'small' : 'mobile';
+};
+export function useSidebars() {
+  const [size, setSize] = useState(viewport);
+  const [desktop, set] = usePreference('panels', { book: true, page: true });
+  const [small, show] = useState({ book: size === 'small', page: false });
   useEffect(() => {
-    const queries = [window.matchMedia(mobile), window.matchMedia(desktop)];
-    const reset = () => setPanels(defaultPanels());
-    queries.forEach((query) => query.addEventListener('change', reset));
-    return () => queries.forEach((query) => query.removeEventListener('change', reset));
-  }, []);
-
-  const toggle = (panel: Panel) => {
-    const both = window.matchMedia(desktop).matches;
-    setPanels((current) => ({
-      ...(both ? current : { book: false, page: false }),
-      [panel]: !current[panel],
-    }));
+    const resize = () => {
+      const next = viewport();
+      if (size !== next) {
+        setSize(next);
+        show({ book: next === 'small', page: false });
+      }
+    };
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [size]);
+  const wide = size === 'wide';
+  const panels = wide ? desktop : small;
+  const toggle = useCallback(
+    (panel: Panel, target = !panels[panel]) => {
+      if (wide) set((old) => ({ ...old, [panel]: target }));
+      else show({ book: panel === 'book' && target, page: panel === 'page' && target });
+    },
+    [wide, set, panels],
+  );
+  const both = () => {
+    if (wide) {
+      const open = !desktop.book && !desktop.page;
+      set({ book: open, page: open });
+    } else if (small.book || small.page) show({ book: false, page: false });
+    else toggle('book');
   };
-  return { panels, toggle };
+  return { panels, toggle, both };
 }
 
-interface SidebarProps {
+interface Props {
   panel: Panel;
   open: boolean;
   close: () => void;
   children: ReactNode;
+  title?: string;
+  tabs?: ReactNode;
 }
-
-export default function Sidebar({ panel, open, close, children }: SidebarProps): JSX.Element {
+export default function Sidebar({ panel, open, close, children, title, tabs }: Props) {
+  const book = panel === 'book';
   const sidebar = useRef<HTMLElement>(null);
-  const [allOpen, setAllOpen] = useState(false);
+  const [expanded, expand] = useState(false);
+  const min = book ? 220 : 240;
+  const max = min + 200;
+  const [width, set] = usePreference(`${panel}-width`, min + 40);
+  const start = useRef(0);
+  const resize = (n: number) => set(Math.min(max, Math.max(min, n)));
   useEffect(() => {
-    const node = sidebar.current;
-    if (panel !== 'page' || !node) return undefined;
-    const sync = () => setAllOpen(!node.querySelector('details:not([open])'));
-    node.addEventListener('toggle', sync, true);
-    return () => node.removeEventListener('toggle', sync, true);
-  }, [panel]);
-  const toggleAll = () => {
-    sidebar.current?.querySelectorAll('details').forEach((section) => {
-      section.toggleAttribute('open', !allOpen);
-    });
-  };
-  const title = panel === 'book' ? 'Book settings' : 'Page settings';
-  const closeLabel = `Close ${panel} settings`;
+    const el = sidebar.current!;
+    const sync = () => expand(!el.querySelector('details:not([open])'));
+    el.addEventListener('toggle', sync, true);
+    return () => el.removeEventListener('toggle', sync, true);
+  }, [title]);
+  const label = book ? 'Book settings' : 'Page settings';
+  const action = expanded ? 'Collapse all' : 'Expand all';
   return (
     <aside
       ref={sidebar}
-      id={`${panel}-settings`}
-      aria-label={title}
-      className={`${css.sidebar} ${css[panel]}`}
       hidden={!open}
+      aria-label={label}
+      id={`${panel}-settings`}
+      className={`${css.sidebar} ${css[panel]}`}
+      style={{ width }}
     >
       <div className={css.label}>
-        {title}
-        {panel === 'page' && (
-          <button type="button" className={css.toggleAll} onClick={toggleAll}>
-            {allOpen ? 'Collapse all' : 'Expand all'}
+        {tabs || title || label}
+        {!book && (
+          <button
+            type="button"
+            className={css.toggleAll}
+            title={action}
+            aria-label={action}
+            onClick={() =>
+              sidebar.current
+                ?.querySelectorAll('details')
+                .forEach((d) => d.toggleAttribute('open', !expanded))
+            }
+          >
+            {expanded ? <ChevronsDownUp size={15} /> : <ChevronsUpDown size={15} />}
           </button>
         )}
-        <button type="button" aria-label={closeLabel} title={closeLabel} onClick={close}>
+        <button
+          type="button"
+          aria-label={`Close ${panel} settings`}
+          title={`Close ${panel} settings`}
+          onClick={close}
+        >
           <X size={15} />
         </button>
       </div>
       {children}
+      <input
+        type="range"
+        className={css.resize}
+        min={min}
+        max={max}
+        value={width}
+        aria-label={`${label} width`}
+        aria-valuetext={`${width} pixels`}
+        onChange={(e) => resize(+e.target.value)}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          start.current = width + (book ? -1 : 1) * e.clientX;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+            resize(start.current + (book ? 1 : -1) * e.clientX);
+          }
+        }}
+        onDoubleClick={() => resize(min + 40)}
+      />
     </aside>
   );
 }

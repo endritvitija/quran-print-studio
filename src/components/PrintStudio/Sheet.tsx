@@ -8,39 +8,52 @@ import { GuideContext } from './guides/editor';
 import PageGuides from './guides/PageGuides';
 import reflow from './guides/reflow';
 import css from './Studio.module.scss';
+import useSelection from './useSelection';
+import { useWorkspace } from './workspace';
 
 interface SheetProps {
   page: Page;
   s: Settings;
   scale: number;
   guides: string[];
+  open: () => void;
   leftPage?: boolean;
 }
 
-const Sheet = memo(({ page, s, scale, guides, leftPage }: SheetProps) => {
+const Sheet = memo(({ page, s, scale, guides, leftPage, open }: SheetProps) => {
   const editor = useContext(GuideContext)!;
   const { live } = editor;
   const box = useMemo(() => geometry(live, page.n, leftPage), [live, page.n, leftPage]);
   const proof = useMemo(() => {
     try {
       const placed = reflow(page, s, live);
-      return { rows: placed.rows, markup: svg(draw(placed, live, box), live, page.n) };
+      const marks = draw(placed, live, box);
+      return { rows: placed.rows, marks, markup: svg(marks, live, page.n) };
     } catch {
       // Keep the last validated drawing intact until the layout job reports a failure.
       return {
         rows: page.rows,
+        marks: draw(page, s, geometry(s, page.n, leftPage)),
         markup: svg(draw(page, s, geometry(s, page.n, leftPage)), s, page.n),
       };
     }
   }, [page, s, live, box, leftPage]);
   const { w, h, x, y, width, height, headerTop, frameHeight } = box;
+  const { paper, outline, editing } = useSelection(page, proof.marks, y + height, scale, open);
+  const { rulers } = useWorkspace();
   return (
     <article
       aria-label={`Book page ${page.n}`}
       className={css.sheet}
       style={{ width: pixels(w) * scale, height: pixels(h) * scale }}
     >
-      <div dangerouslySetInnerHTML={{ __html: proof.markup }} />
+      <div
+        className={css.paper}
+        data-editing={editing}
+        ref={paper}
+        dangerouslySetInnerHTML={{ __html: proof.markup }}
+      />
+      <span ref={outline} hidden className={css.selection} />
       <svg
         viewBox={`0 0 ${w} ${h}`}
         fill="none"
@@ -60,7 +73,9 @@ const Sheet = memo(({ page, s, scale, guides, leftPage }: SheetProps) => {
             <rect key={r.y} x={x} y={y + r.y} width={width} height={r.height} />
           ))}
       </svg>
-      {editor.enabled && <PageGuides box={box} />}
+      {editing && (editor.enabled || rulers) && (
+        <PageGuides box={box} scale={scale} right={leftPage === false} rulers={rulers} />
+      )}
     </article>
   );
 });

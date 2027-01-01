@@ -1,7 +1,7 @@
 /* eslint-disable react-func/max-lines-per-function */
 import { Measure, arabicInk } from './measure';
 import { markerWidth, verseCaption } from './metrics';
-import { first, intro, Page, separateOpening } from './paginate';
+import { first, intro, Page, openingSettings, separateOpening } from './paginate';
 import { geometry, separator, Settings } from './settings';
 import { floors } from './smart/fit';
 import { Word } from './source';
@@ -35,7 +35,8 @@ export function validate(
         }
       });
     }
-    const s = spacing ? { ...settings, ...spacing } : settings;
+    const local = spacing ? { ...settings, ...spacing } : settings;
+    const s = pages[index].dedicated ? openingSettings(local) : local;
     if (
       !Number.isFinite(used) ||
       n !== index + 1 ||

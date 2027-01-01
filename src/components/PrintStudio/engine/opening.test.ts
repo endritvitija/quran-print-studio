@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Shared source fixtures for opening layout regression tests. */
 import { expect, it } from 'vitest';
 
 import { draw } from './drawing';
@@ -148,3 +149,38 @@ it('fits a three-digit caption inside its marker column', async () => {
     cell.marker,
   );
 });
+
+it.each(['Left', 'Center', 'Right'])(
+  'keeps custom %s openings inside their own band',
+  async (openingHorizontal) => {
+    const settings = {
+      ...defaults,
+      openingHorizontal,
+      openingWidth: 88,
+      openingVertical: 'Custom',
+      openingOffset: 12,
+      openingGap: 1,
+      openingScale: 110,
+      openingTitle: 'Name only',
+      openingFrame: 'Fine border',
+    };
+    const baseline = await layout(defaults);
+    const pages = await layout(settings);
+    expect(validate(pages, words, settings, measure, true).count).toBe(words.length);
+    expect(pages.flatMap(contents)).toEqual(words);
+    const { width } = geometry(settings);
+    const left = width * ['Left', 'Center', 'Right'].indexOf(openingHorizontal) * 0.06;
+    pages.slice(0, 2).forEach((page) => {
+      const marks = draw(page, settings);
+      expect(marks.filter((mark) => mark[0] === 'box')).toHaveLength(1);
+      expect(marks.find((mark) => mark[0] === 'surah')?.[4]).not.toContain('(');
+      page.rows
+        .flatMap((row) => row.cells)
+        .forEach((cell) => {
+          expect(cell.x).toBeGreaterThanOrEqual(left - 0.01);
+          expect(cell.x + cell.width).toBeLessThanOrEqual(left + width * 0.88 + 0.01);
+        });
+    });
+    expect(pages.slice(2)).toEqual(baseline.slice(2));
+  },
+);

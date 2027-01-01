@@ -51,7 +51,13 @@ export default function useGuidePreferences(store: Store, dragging: boolean): Pr
         e.preventDefault();
         if (e.shiftKey) store.redo();
         else store.undo();
-      } else if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.key === 'g') {
+      } else if (
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.shiftKey &&
+        e.key === 'g' &&
+        (e.target as Element).closest('main')
+      ) {
         e.preventDefault();
         set((old) => ({
           ...old,

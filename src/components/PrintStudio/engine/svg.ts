@@ -22,6 +22,7 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
   const classic = compact(s);
   const black = classic ? ink(s) : '#101010';
   let allowFrame = classic && s.frame !== 'None';
+  const color = (value: string) => (classic && value === '#101010' ? black : value);
   const content = marks
     .map(([kind, left, top, value, text, sourcePage, glyph, index]) => {
       const x = num(left);
@@ -50,7 +51,9 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
       if (kind === 'box') {
         return `<rect x="${x}" y="${y}" width="${size}" height="${num(
           Number(text),
-        )}" fill="none" stroke="#777" stroke-width=".45"/>`;
+        )}" fill="none" stroke="${
+          s.borderInk === '#777777' ? '#777' : s.borderInk
+        }" stroke-width="${s.borderWeight === 0.45 ? '.45' : s.borderWeight}"/>`;
       }
       if (
         !['ar', 'sq', 'number', 'label', 'title', 'verse', 'borderLabel', 'surah'].includes(kind)
@@ -65,9 +68,18 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
         const name = surahGlyph(chapter);
         const { arabicSize, dy, overhang } = surahCalligraphy(chapter, size, s.size);
         const center = num(x - overhang / 2);
-        return `<text x="${center}" y="${y}" direction="ltr" fill="${black}" font-family="${family(
-          s.latin,
-        )}" font-weight="600" font-size="${size}"><tspan>${escapeText(text)}</tspan><tspan dx="${
+        if (!s.titleArabic) {
+          return `<text x="${x}" y="${y}" direction="ltr" fill="${color(
+            s.headingInk,
+          )}" font-family="${family(s.latin)}" font-size="${size}" font-weight="${
+            s.titleWeight
+          }">${escapeText(text)}</text>`;
+        }
+        return `<text x="${center}" y="${y}" direction="ltr" fill="${color(
+          s.headingInk,
+        )}" font-family="${family(s.latin)}" font-weight="${
+          s.titleWeight
+        }" font-size="${size}"><tspan>${escapeText(text)}</tspan><tspan dx="${
           size * 0.13
         }" font-size="${size * 1.35}" font-weight="250" aria-hidden="true">|</tspan><tspan dx="${
           size * 0.13
@@ -91,8 +103,15 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
       let fill = kind === 'sq' ? s.color : black;
       if (classic) fill = ink(s, index);
       if (kind === 'number' && classic) fill = marker;
+      if (kind === 'ar' && !classic) fill = s.arabicInk;
+      if (kind === 'label') fill = color(y > h / 2 ? s.footerInk : s.headerInk);
+      if ((kind === 'number' || kind === 'verse') && s.markerInk !== '#101010') fill = s.markerInk;
       if (kind === 'title') fill = '#80602D';
       if (kind === 'borderLabel') fill = '#51351f';
+      const anchor =
+        kind === 'sq' && s.translationAlign !== 'Center'
+          ? ` text-anchor="${s.translationAlign === 'Left' ? 'start' : 'end'}"`
+          : '';
       const weight = {
         borderLabel: 600,
         title: 400,
@@ -102,7 +121,7 @@ export default function svg(marks: Mark[], s: Settings, page = 1) {
         sq: s.weight,
         label: 600,
       }[kind];
-      return `<text x="${x}" y="${y}" font-family="${face}"${label} font-size="${size}" font-weight="${weight}" direction="${
+      return `<text x="${x}" y="${y}" font-family="${face}"${label}${anchor} font-size="${size}" font-weight="${weight}" direction="${
         ar ? 'rtl' : 'ltr'
       }" fill="${fill}">${escapeText(encoded ? glyph! : text)}</text>`;
     })

@@ -1,0 +1,181 @@
+// Chrome inherits neutral surfaces. All publication colors come from the
+// drawing engine, including the paper in the thumbnail and comparison views.
+.studio[data-theme='dark'] {
+  .header,
+  .controls,
+  .status {
+    background: var(--bar);
+  }
+  .header h1 {
+    background: white;
+    mask: url('/fonts/quran/hafs/Quran-Print-Studio-Blue.svg') no-repeat center / contain;
+    .logo {
+      opacity: 0;
+    }
+  }
+  .controls select,
+  .controls button,
+  .pager button,
+  .status button,
+  .menu button,
+  .modal button:not(.primary) {
+    background: transparent;
+  }
+  .menu,
+  .popover,
+  .modal,
+  .pager,
+  .warn,
+  .error {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: var(--shade);
+  }
+  .menu,
+  .popover,
+  .warn,
+  .error {
+    background: var(--elevated);
+  }
+  .modal::backdrop {
+    background: rgba(0, 0, 0, 0.48);
+  }
+  .modalTitle,
+  .label {
+    color: var(--ink);
+  }
+  .controls button,
+  .header button,
+  .modes button,
+  .tabs button,
+  .pager button {
+    color: var(--mute);
+  }
+  .header .project {
+    color: var(--ink);
+  }
+  button:not(:disabled):hover:not(.primary),
+  summary:hover {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .modal button[aria-pressed='true'],
+  button[aria-pressed='true'],
+  button[aria-expanded='true'],
+  .palette button[aria-selected='true'],
+  .report .best,
+  .report thead {
+    color: var(--ink);
+    background: var(--tint);
+  }
+  button[aria-pressed='true'] > svg,
+  button[aria-expanded='true'] > svg,
+  .modes label[data-active='true'] svg {
+    color: var(--primary);
+  }
+  .tabs button[aria-pressed='true'] {
+    background: transparent;
+    border-block-end-color: var(--primary);
+    color: var(--ink);
+  }
+  .palette button[aria-selected='true'] {
+    box-shadow: inset 2px 0 var(--primary);
+  }
+  .primary,
+  .header .actions button.primary,
+  .modal button.primary {
+    background: var(--primary);
+    color: var(--on-primary);
+    border-color: transparent;
+  }
+  .primary:not(:disabled):hover,
+  .header .actions button.primary:not(:disabled):hover,
+  .modal button.primary:not(:disabled):hover {
+    background: var(--hover);
+  }
+  button.primary:not(:disabled):active {
+    background: var(--active);
+    color: white;
+  }
+  .input,
+  input:not([type='checkbox'], [type='range']),
+  select,
+  .find input,
+  .fields .input {
+    background: var(--input);
+    color: var(--ink);
+    border-color: var(--edge);
+  }
+  input::placeholder {
+    color: var(--mute);
+  }
+  .input input[type='number'] {
+    background: transparent;
+  }
+  .input {
+    color: var(--mute);
+  }
+  .input input:out-of-range {
+    color: #ff9a83;
+  }
+  .input:focus-within,
+  :focus-visible {
+    outline-color: var(--primary);
+  }
+  select option {
+    background: var(--elevated);
+    color: var(--ink);
+  }
+  button[data-tip]:not(:disabled):is(:hover, :focus-visible)::after {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--edge);
+  }
+  .grid {
+    background: var(--side);
+  }
+  .grid button[aria-current],
+  .fields details summary,
+  .modes label[data-active='true'],
+  .totals button:last-child,
+  .label .toggleAll,
+  .status .validation {
+    color: var(--ink);
+  }
+  .grid button[aria-current] .mini {
+    outline-color: var(--primary);
+  }
+  .status .validation svg {
+    color: var(--success);
+  }
+  .status .validation[data-warning='true'] svg,
+  .issue,
+  .warn {
+    color: var(--warning);
+  }
+  .status i {
+    border-color: var(--edge);
+    border-block-start-color: var(--primary);
+  }
+  .checkPage {
+    color: var(--ink);
+    svg {
+      color: var(--success);
+    }
+  }
+  .error {
+    color: var(--ink);
+    border-inline-start: 3px solid var(--error);
+  }
+  .sheet,
+  .mini {
+    color-scheme: light;
+    background: var(--paper);
+    box-shadow: none;
+  }
+  .selection,
+  .selection[data-selected='true'] {
+    border-color: var(--guide);
+    background: var(--guide-background);
+  }
+}

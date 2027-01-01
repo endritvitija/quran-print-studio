@@ -104,6 +104,11 @@ export function useGuideEditor(store: Store, result: Book | undefined, error: st
       fields.forEach((key) => {
         if (next[key] !== store.s[key]) patch[key] = next[key];
       });
+      if (store.linked && (patch.top !== undefined || patch.bottom !== undefined)) {
+        const v = patch.top ?? patch.bottom;
+        patch.top = v;
+        patch.bottom = v;
+      }
       const change = store.edit(patch);
       transaction.current = {
         value: change.value,

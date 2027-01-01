@@ -242,3 +242,113 @@ article:hover .overlay,
     display: none;
   }
 }
+.rulers > span {
+  position: absolute;
+  background: var(--surface);
+  color: var(--mute);
+  font-size: 9px;
+  overflow: hidden;
+}
+.rulers > span:first-child {
+  inset-block-start: -18px;
+  inset-inline-start: 0;
+}
+.rulers > span:last-child {
+  inset-inline-start: -2px;
+  inset-block-start: 0;
+  transform: rotate(90deg);
+  transform-origin: top left;
+}
+.rulers[data-right='true'] > span:last-child {
+  inset-inline-start: calc(100% + 18px);
+}
+.rulers > span::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inline-size: 1px;
+  background: var(--guide);
+  inset-inline-start: var(--rx, -2px);
+}
+.rulers > span:last-child::after {
+  inset-inline-start: var(--ry, -2px);
+}
+.indicator {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--guide);
+  z-index: 3;
+}
+[data-axis='x'] > .indicator {
+  inset-block-start: -10px;
+  transform: translateX(-50%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+[data-axis='y'] > .indicator {
+  inset-inline-start: -10px;
+  transform: translateY(-50%);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.overlay[data-right='true'] [data-axis='y'] > .indicator {
+  inset-inline-start: calc(100% + 2px);
+  transform: translateY(-50%) rotate(180deg);
+}
+.overlay[data-hidden='true'] {
+  .line,
+  .corner,
+  .band {
+    display: none;
+  }
+}
+@media print {
+  .overlay {
+    display: none;
+  }
+}
+
+// Measurement tips may be portaled to the document body.
+:global(html[data-studio-theme='dark']) {
+  .overlay,
+  .overlay[data-active='true'] {
+    --blue: var(--guide);
+  }
+  .overlay[data-restricted='true'] {
+    --blue: var(--error);
+  }
+  .region[data-gutter='true'] .line::before {
+    border-color: var(--guide);
+  }
+  .band {
+    background: var(--guide-background);
+  }
+  .dimension b {
+    background: #2c2c2c;
+    color: #fff;
+  }
+  .tip {
+    background: #0d99ff;
+    color: #101010;
+    box-shadow: none;
+  }
+  .tip[data-warning='true'] {
+    background: #ffa629;
+  }
+  .tip[data-editing='true'] {
+    background: #2c2c2c;
+    color: white;
+    border: 1px solid #555;
+    input,
+    button {
+      background: #383838;
+      color: white;
+      border: 1px solid #555;
+    }
+    input:focus-visible,
+    button:focus-visible {
+      outline: 2px solid #0d99ff;
+    }
+  }
+}

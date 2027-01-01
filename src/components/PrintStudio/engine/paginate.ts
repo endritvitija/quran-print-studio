@@ -16,8 +16,20 @@ export const first = (r: Row) => r.cells[0].word;
 // starting at 1:1, so a standalone selection of El-Bekare still flows normally.
 export const separateOpening = (s: Settings, start: Word | undefined): boolean =>
   s.separateOpening && s.mode !== 'Original Mushaf' && start?.id === '1:1:1';
-export const heading = (s: Settings) => Math.max(22, s.size * 1.55);
-export const prayer = (s: Settings) => s.size * 2.15;
+export const heading = (s: Settings) =>
+  Math.max(22, s.size * 1.55, s.titleSize * 1.68) + s.titleTop + s.titleBottom;
+export const prayer = (s: Settings) =>
+  s.size * 2.15 * Math.max(1, s.prayerScale / 100) + s.prayerTop + s.prayerBottom;
+export function openingSettings(s: Settings): Settings {
+  return {
+    ...s,
+    space: s.space + s.openingGap,
+    prayerScale: s.openingScale === 100 ? s.prayerScale : s.openingScale,
+    headers: s.headers && s.openingTitle !== 'Hidden',
+    titleMeaning: s.titleMeaning && s.openingTitle !== 'Name only',
+    titlePlace: s.titlePlace && s.openingTitle !== 'Name only',
+  };
+}
 export function intro(s: Settings, w: Word) {
   const band =
     (opening(w) && s.headers ? heading(s) : 0) + (hasBismillah(w) && s.bismillah ? prayer(s) : 0);
@@ -30,6 +42,7 @@ export interface Page {
   n: number;
   rows: Placed[];
   used: number;
+  dedicated?: boolean;
   blank: boolean;
   header?: Header;
   spacing?: PageSpacing;
@@ -116,12 +129,14 @@ export type PageSpacing = Pick<Settings, 'space' | 'minGap' | 'gap' | 'surahSpac
 
 export function placePage(
   batch: Row[],
-  s: Settings,
+  settings: Settings,
   n: number,
   header?: Header,
   dedicated = false,
 ): Page {
-  const { width, height } = geometry(s);
+  const s = dedicated ? openingSettings(settings) : settings;
+  const { width: area, height } = geometry(s);
+  const width = dedicated ? area * (s.openingWidth / 100) : area;
   let used = header?.extra ?? 0;
   const placed = batch.map((row, k) => {
     const y = used + intro(s, first(row)) + (k === 0 ? 0 : s.space + separator(s));
@@ -133,9 +148,19 @@ export function placePage(
   const stretch =
     batch.length > 1 ? Math.min(s.space * 0.45, (height - used) / (batch.length - 1)) : 0;
   if (dedicated) {
-    const offset = (height - used) / 2;
+    const free = height - used;
+    const offset = { Top: 0, Center: free / 2, Bottom: free, Custom: s.openingOffset }[
+      s.openingVertical
+    ]!;
+    const dx = (area - width) * { Left: 0, Center: 0.5, Right: 1 }[s.openingHorizontal]!;
+    if (free >= 0 && offset > free) {
+      throw Error('Decrease opening offset to keep the text on the page.');
+    }
     placed.forEach((row) => {
-      Object.assign(row, { y: row.y + offset });
+      Object.assign(row, {
+        y: row.y + offset,
+        cells: dx ? row.cells.map((cell) => ({ ...cell, x: cell.x + dx })) : row.cells,
+      });
     });
   } else if (used > height * 0.78) {
     placed.forEach((r, k) => {
@@ -143,7 +168,7 @@ export function placePage(
     });
     used += stretch * (batch.length - 1);
   }
-  return { n, rows: placed, used, blank: false, header };
+  return { n, rows: placed, used, blank: false, header, dedicated };
 }
 
 export function paginate(
@@ -171,14 +196,15 @@ export function paginate(
       if (pages.length >= max) break;
     }
     const n = pages.length + 1;
-    let j = pageBreak(rows, i, s, height, n, final, dedicated);
+    const style = dedicated ? openingSettings(s) : s;
+    let j = pageBreak(rows, i, style, height, n, final, dedicated);
     let header: Header | undefined;
     if (meter) {
       header = runningHeader(rows.slice(i, j), s, n, meter);
       let reserved = 0;
       while (header.extra > reserved) {
         reserved = header.extra;
-        j = pageBreak(rows, i, s, height - reserved, n, final, dedicated);
+        j = pageBreak(rows, i, style, height - reserved, n, final, dedicated);
         header = runningHeader(rows.slice(i, j), s, n, meter);
       }
     }
@@ -194,7 +220,9 @@ export function composeOpening(
   measure: Measure,
   meter?: Measure,
 ): Row[] {
-  const { width, height } = geometry(s);
+  const { width: area, height } = geometry(s);
+  const width = area * (s.openingWidth / 100);
+  if (s.openingLayout === 'Standard') return compose(words, s, width, measure);
   if (s.justify === 'Right') return compose(words, s, width, measure);
   const rows = roundedOpening(words, s, width, measure);
   const limited = s.mode === 'Fixed lines' || (compact(s) && !s.autoRows);

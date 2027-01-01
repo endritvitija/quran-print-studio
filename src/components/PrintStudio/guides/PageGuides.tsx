@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Keep guide interaction and rendering together. */
 import { CSSProperties, useContext } from 'react';
 
 import { geometry } from '../engine/settings';
@@ -7,6 +8,7 @@ import { GuideContext } from './editor';
 import { handles, Line } from './geometry';
 import css from './Guides.module.scss';
 import GuideTip from './GuideTip';
+import Rulers from './Rulers';
 import useGuideDrag from './useGuideDrag';
 
 const percent = (fraction: number) => `${fraction * 100}%`;
@@ -32,24 +34,38 @@ function tipPosition({ axis, position }: Line): CSSProperties {
   };
 }
 
-export default function PageGuides({ box }: { box: ReturnType<typeof geometry> }): JSX.Element {
+export default function PageGuides({
+  box,
+  scale,
+  right,
+  rulers,
+}: {
+  box: ReturnType<typeof geometry>;
+  scale: number;
+  right: boolean;
+  rulers: boolean;
+}): JSX.Element {
   const { live, mode, minimum, dragging, gutterActive, locked, measurements, focused } =
     useContext(GuideContext)!;
   const items = handles(live, box, gutterActive, focused);
   const { root, tip, events, apply, close, active } = useGuideDrag(items, box);
   const selected = items.find((item) => item.id === (tip?.handle.id ?? focused));
   const showBleed = !tip && focused === 'bleed';
-  const visible = mode === 'Always visible' || !!selected || showBleed || dragging;
+  const visible = rulers || mode === 'Always visible' || !!selected || showBleed || dragging;
   return (
     <div
       ref={root}
       className={css.overlay}
       data-visible={visible}
+      data-rulers={rulers}
+      data-hidden={mode === 'Hidden' && !active}
+      data-right={right}
       data-active={active}
       data-locked={locked}
       data-restricted={!!tip?.warning}
       data-always={mode === 'Always visible'}
     >
+      {rulers && <Rulers box={box} scale={scale} right={right} />}
       {showBleed && (
         <div
           className={css.trim}
@@ -90,7 +106,20 @@ export default function PageGuides({ box }: { box: ReturnType<typeof geometry> }
             data-highlight={highlight}
             data-gutter={key === 'gutter'}
           >
-            {(key === 'gutter' || (active && highlight)) && (
+            {rulers && (
+              <div
+                role="slider"
+                aria-label={`${item.label} ruler`}
+                tabIndex={locked ? -1 : 0}
+                aria-valuenow={live[key]}
+                aria-valuemin={low}
+                aria-valuemax={high}
+                className={css.indicator}
+                style={style}
+                {...events(item)}
+              />
+            )}
+            {(key === 'gutter' || highlight) && (
               <div className={css.band} style={band(line)}>
                 {active && highlight && measurements && (
                   <span className={css.dimension}>

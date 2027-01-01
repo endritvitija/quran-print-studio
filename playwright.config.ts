@@ -15,7 +15,7 @@ export default defineConfig({
   webServer: local
     ? {
         command: `yarn ${process.env.CI ? 'start' : 'dev'} -p ${port}`,
-        url: baseURL,
+        url: new URL('/print-studio', baseURL).href,
         reuseExistingServer: !process.env.CI,
         timeout: 120000,
       }
