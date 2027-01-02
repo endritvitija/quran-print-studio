@@ -254,17 +254,7 @@ export function useEditor({
           lock(next, page, s, 'Full');
         });
       } else if (key === 'n') navigate('Unreviewed');
-      else if (
-        ['arrowright', 'arrowleft'].includes(key) &&
-        !(e.target as HTMLElement).closest('[role=slider]')
-      ) {
-        go(
-          Math.max(
-            0,
-            Math.min(pages.length - 1, current + ((key === 'arrowleft') === s.rtl ? 1 : -1)),
-          ),
-        );
-      } else return;
+      else return;
       e.preventDefault();
       e.stopPropagation();
     };

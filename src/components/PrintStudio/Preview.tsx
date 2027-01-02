@@ -24,11 +24,12 @@ import { Page } from './engine/paginate';
 import { Settings, geometry, pixels } from './engine/settings';
 import { GuideContext } from './guides/editor';
 import GuideOptions from './guides/GuideOptions';
+import { useManual } from './manual/editor';
 import { EditButton, EditTools } from './manual/Tools';
 import Sheet from './Sheet';
 import css from './Studio.module.scss';
 import useCanvas from './useCanvas';
-import { useWorkspace } from './workspace';
+import { editable, useWorkspace } from './workspace';
 
 export default function Preview({
   pages,
@@ -134,6 +135,55 @@ export default function Preview({
   const shown = pages.slice(start, end);
   const paired = facing && shown.length === 2;
   const leftIndex = s.rtl ? 1 : 0;
+  const manual = useManual();
+  const turn = (left: boolean) => spread + (left === s.rtl ? batch : -batch);
+  useEffect(() => {
+    const onArrow = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        editable(event) ||
+        (event.target as Element)?.closest?.('[role="slider"],[role="menu"],[role="tablist"]') ||
+        document.querySelector('dialog[open]') ||
+        window.getSelection()?.toString() ||
+        dragging ||
+        manual.cancel.current ||
+        manual.fix.active ||
+        manual.proposal ||
+        !pages.length
+      ) {
+        return;
+      }
+      event.preventDefault();
+      const left = event.key === 'ArrowLeft';
+      // Editing selects individual pages, including the second page of a spread.
+      const next = manual.enabled ? i + (left === s.rtl ? 1 : -1) : turn(left);
+      if (next >= 0 && next < pages.length) navigate(next);
+    };
+    window.addEventListener('keydown', onArrow);
+    return () => window.removeEventListener('keydown', onArrow);
+  });
+  const pageArrow = (left: boolean) => {
+    const next = turn(left);
+    const label = left === s.rtl ? 'Next page' : 'Previous page';
+    return (
+      <button
+        type="button"
+        disabled={next < 0 || next >= pages.length}
+        onClick={() => navigate(next)}
+        aria-keyshortcuts={left ? 'ArrowLeft' : 'ArrowRight'}
+        aria-label={label}
+        title={label}
+      >
+        {left ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+      </button>
+    );
+  };
   return (
     <main className={css.preview} tabIndex={-1}>
       <div className={css.controls}>
@@ -331,15 +381,7 @@ export default function Preview({
           <div className={css.warn}>{warning}</div>
         ))}
       <div className={css.pager}>
-        <button
-          type="button"
-          disabled={spread < 1}
-          onClick={() => navigate(spread - batch)}
-          aria-label="Previous page"
-          title="Previous page"
-        >
-          <ChevronLeft size={16} />
-        </button>
+        {pageArrow(true)}
         <input
           aria-label="Page number"
           key={number}
@@ -351,15 +393,7 @@ export default function Preview({
           }}
         />{' '}
         / {pages[pages.length - 1]?.n || '–'}
-        <button
-          type="button"
-          disabled={spread + batch >= pages.length}
-          onClick={() => navigate(spread + batch)}
-          aria-label="Next page"
-          title="Next page"
-        >
-          <ChevronRight size={16} />
-        </button>
+        {pageArrow(false)}
       </div>
     </main>
   );

@@ -20,6 +20,7 @@ const shortcuts: Record<string, string> = {
   Redo: 'Ctrl / ⌘ Shift Z',
   'Export PDF': 'Ctrl / ⌘ E',
   'Search Quran': 'Ctrl / ⌘ F',
+  'Turn pages': '← / →',
   'Show guides': 'G',
   Rulers: 'R',
   'Fit page': 'Shift 1',

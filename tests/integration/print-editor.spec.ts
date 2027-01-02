@@ -164,3 +164,42 @@ test('current preview export validates only the generated pages and checks the f
   await button(page, 'Validate exported PDF').click();
   await expect(page.getByRole('dialog')).toContainText('Exported PDF checked · 6 pages');
 });
+
+test('arrow keys turn spreads and pages in binding order without stealing input focus', async ({
+  page,
+}) => {
+  const number = page.getByRole('spinbutton', { name: 'Page number', exact: true });
+  const turn = async (key: string, expected: number) => {
+    await page.keyboard.press(key);
+    await expect(number).toHaveValue(String(expected));
+    await expect(paper(page, expected)).toBeVisible();
+  };
+  await turn('ArrowRight', 1);
+  await turn('ArrowLeft', 3);
+  await turn('ArrowLeft', 5);
+  await turn('ArrowLeft', 5);
+  await turn('ArrowRight', 3);
+  await number.press('ArrowLeft');
+  await expect(number).toHaveValue('3');
+  await button(page, 'Edit page').click();
+  await turn('ArrowLeft', 4);
+  await button(page, 'Done editing').click();
+  await button(page, 'Single').click();
+  await turn('ArrowRight', 3);
+  await button(page, 'Continuous').click();
+  await turn('ArrowLeft', 4);
+  await button(page, 'Single').click();
+  await page.locator('#page-settings summary').filter({ hasText: 'Document' }).click();
+  await page
+    .locator('#page-settings')
+    .getByLabel('Binding', { exact: true })
+    .selectOption('Left to right');
+  await expect(page.getByRole('status')).toHaveText('Preview checked');
+  await page.getByRole('region', { name: 'Document workspace' }).focus();
+  await turn('ArrowRight', 5);
+  await turn('ArrowLeft', 4);
+  await paper(page, 4)
+    .getByRole('slider', { name: 'Inner margin', exact: true })
+    .press('ArrowLeft');
+  await expect(number).toHaveValue('4');
+});
